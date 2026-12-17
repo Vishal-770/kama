@@ -20,7 +20,7 @@ def test_auth():
 async def auth_flow():
     name = "test_" + uuid4().hex
     other = name + "_other"
-    password = "a long test password"
+    password = "testpass"
     web = {"X-Client-Type": "web"}
     mobile = {"X-Client-Type": "mobile"}
     credentials = {"identifier": name, "password": password}
@@ -34,8 +34,8 @@ async def auth_flow():
                 "email": name + "@example.com",
                 "password": password,
             }
-            bad = await c.post("/auth/register", json={**data, "password": "short"})
-            assert bad.status_code == 422 and "short" not in bad.text
+            bad = await c.post("/auth/register", json={**data, "password": "1234567"})
+            assert bad.status_code == 422 and "1234567" not in bad.text
             created = await c.post("/auth/register", json=data)
             assert created.status_code == 201 and "password" not in created.text
             assert (await c.post("/auth/register", json=data)).status_code == 409
@@ -120,7 +120,7 @@ async def auth_flow():
             changed = await c.put(
                 "/auth/password",
                 headers=bearer(phone),
-                json={"current_password": password, "new_password": password + " 2"},
+                json={"current_password": password, "new_password": "newpass2"},
             )
             assert changed.status_code == 204
             for pair in (phone, second):
@@ -130,7 +130,7 @@ async def auth_flow():
             assert (
                 await c.post("/auth/login", headers=mobile, json=credentials)
             ).status_code == 401
-            credentials["password"] += " 2"
+            credentials["password"] = "newpass2"
             await login()
     finally:
         async with Session.begin() as db:

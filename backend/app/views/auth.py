@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr
 
 Client = Literal["web", "mobile"]
-Password = Annotated[SecretStr, Field(min_length=15, max_length=256)]
+Password = Annotated[SecretStr, Field(min_length=8, max_length=256)]
 
 
 class Register(BaseModel):

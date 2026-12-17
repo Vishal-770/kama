@@ -101,7 +101,7 @@ and API so the Secure, SameSite=Strict cookie works.
 
 1. Send JSON to `POST /auth/register` with `username`, `email` and `password`.
    Usernames accept 3–255 ASCII letters, digits or underscores. Usernames and
-   emails are stored lowercase. Passwords must be 15–256 characters.
+   emails are stored lowercase. Passwords must be 8–256 characters.
 2. Send `{"identifier":"your_username","password":"your passphrase"}` to
    `POST /auth/login`. The identifier can also be an email. Set
    `X-Client-Type` to `web` or `mobile` on login and refresh.

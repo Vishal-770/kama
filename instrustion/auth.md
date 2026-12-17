@@ -119,7 +119,7 @@ Only login and refresh require `X-Client-Type`. A 204 has no JSON body.
 
 - Username must match `^[a-zA-Z0-9_]{3,255}$`. Use an email input with a
   maximum length of 255. Registration and replacement passwords require
-  15–256 characters. Preserve whitespace in passwords. Confirm password
+  8–256 characters. Preserve whitespace in passwords. Confirm password
   locally and omit the confirmation field from the request.
 - After a 201, prefill the login identifier from the returned profile.
   Send `{"identifier":"river_01","password":"example passphrase for local tests"}`.
