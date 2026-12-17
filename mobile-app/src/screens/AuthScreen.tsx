@@ -61,8 +61,8 @@ export function AuthScreen({ onBack }: AuthScreenProps) {
       setError("Enter a valid email address.");
       return;
     }
-    if (registerPassword.length < 15) {
-      setError("Password must be at least 15 characters.");
+    if (registerPassword.length < 8) {
+      setError("Password must be at least 8 characters.");
       return;
     }
     setIsSubmitting(true);
@@ -253,7 +253,7 @@ export function AuthScreen({ onBack }: AuthScreenProps) {
 
               <div className="space-y-1.5">
                 <Label htmlFor="reg-password" className="text-xs font-medium">
-                  Password (15+ characters)
+                  Password (8+ characters)
                 </Label>
                 <div className="relative">
                   <Lock className="pointer-events-none absolute top-3.5 left-3 size-4 text-muted-foreground" />
@@ -262,7 +262,7 @@ export function AuthScreen({ onBack }: AuthScreenProps) {
                     type="password"
                     value={registerPassword}
                     onChange={(e) => setRegisterPassword(e.target.value)}
-                    placeholder="Minimum 15 characters"
+                    placeholder="Minimum 8 characters"
                     className="h-11 rounded-xl bg-background pl-9"
                   />
                 </div>

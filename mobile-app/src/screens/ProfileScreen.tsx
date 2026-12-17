@@ -70,8 +70,8 @@ export function ProfileScreen({ onOpenSmsReader }: ProfileScreenProps) {
     e.preventDefault();
     setError(null);
     setFeedback(null);
-    if (newPassword.length < 15) {
-      setError("New password must be at least 15 characters.");
+    if (newPassword.length < 8) {
+      setError("New password must be at least 8 characters.");
       return;
     }
     setIsSaving(true);
@@ -214,7 +214,7 @@ export function ProfileScreen({ onOpenSmsReader }: ProfileScreenProps) {
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="New password (min 15 chars)"
+                placeholder="New password (min 8 chars)"
                 className="h-11 bg-background"
               />
               <Button
