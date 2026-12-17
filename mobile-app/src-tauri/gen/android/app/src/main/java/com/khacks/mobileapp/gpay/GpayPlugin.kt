@@ -7,12 +7,18 @@ import android.provider.Settings
 import android.webkit.WebView
 import androidx.appcompat.app.AppCompatActivity
 import app.tauri.annotation.Command
+import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import java.lang.ref.WeakReference
+
+@InvokeArg
+class OwnerFilterArgs {
+    var owner: String? = null
+}
 
 @TauriPlugin
 class GpayPlugin(private val activity: Activity) : Plugin(activity) {
@@ -79,9 +85,26 @@ class GpayPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    fun setActiveAccount(invoke: Invoke) {
+        val args = runCatching { invoke.parseArgs(OwnerFilterArgs::class.java) }.getOrNull()
+        val norm = GpayTransactionStore.normalizeOwner(args?.owner)
+        GpayTransactionStore.setActiveOwner(activity.applicationContext, norm)
+        val res = JSObject().apply {
+            put("owner", norm)
+        }
+        invoke.resolve(res)
+    }
+
+    @Command
     fun listTransactions(invoke: Invoke) {
+        val args = runCatching { invoke.parseArgs(OwnerFilterArgs::class.java) }.getOrNull()
         val store = GpayTransactionStore.getInstance(activity.applicationContext)
-        val transactions = store.list()
+        val owner = GpayTransactionStore.normalizeOwner(args?.owner)
+        val transactions = if (owner != null) {
+            store.list(owner)
+        } else {
+            emptyList()
+        }
         val array = JSArray()
         transactions.forEach { tx -> array.put(tx.toJSObject()) }
 
@@ -91,9 +114,47 @@ class GpayPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
-    fun clearTransactions(invoke: Invoke) {
+    fun listLegacyTransactions(invoke: Invoke) {
         val store = GpayTransactionStore.getInstance(activity.applicationContext)
-        store.clear()
+        val transactions = store.listLegacy()
+        val array = JSArray()
+        transactions.forEach { tx -> array.put(tx.toJSObject()) }
+        val result = JSObject().apply { put("transactions", array) }
+        invoke.resolve(result)
+    }
+
+    @Command
+    fun claimLegacyTransactions(invoke: Invoke) {
+        val args = runCatching { invoke.parseArgs(OwnerFilterArgs::class.java) }.getOrNull()
+        val owner = GpayTransactionStore.normalizeOwner(args?.owner)
+        if (owner == null) {
+            invoke.reject("An active signed-in account is required to claim legacy records.")
+            return
+        }
+        val store = GpayTransactionStore.getInstance(activity.applicationContext)
+        val claimed = store.claimLegacy(owner)
+        val updated = store.list(owner)
+        val array = JSArray().apply { updated.forEach { put(it.toJSObject()) } }
+        trigger(EVENT_ACTIVITY_UPDATED, JSObject().apply { put("reason", "legacy_claimed") })
+        invoke.resolve(JSObject().apply {
+            put("claimedCount", claimed)
+            put("transactions", array)
+        })
+    }
+
+    @Command
+    fun discardLegacyTransactions(invoke: Invoke) {
+        val store = GpayTransactionStore.getInstance(activity.applicationContext)
+        val discarded = store.discardLegacy()
+        invoke.resolve(JSObject().apply { put("discardedCount", discarded) })
+    }
+
+    @Command
+    fun clearTransactions(invoke: Invoke) {
+        val args = runCatching { invoke.parseArgs(OwnerFilterArgs::class.java) }.getOrNull()
+        val owner = GpayTransactionStore.normalizeOwner(args?.owner)
+        val store = GpayTransactionStore.getInstance(activity.applicationContext)
+        store.clear(owner)
 
         val payload = JSObject().apply {
             put("reason", "cleared")

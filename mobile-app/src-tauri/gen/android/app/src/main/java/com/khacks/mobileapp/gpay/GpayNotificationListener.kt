@@ -78,9 +78,15 @@ class GpayNotificationListener : NotificationListenerService() {
             timestampMs = timestampMs,
         ) ?: return
 
+        val activeOwner = GpayTransactionStore.getActiveOwner(applicationContext)
         val result = GpayTransactionStore
             .getInstance(applicationContext)
-            .upsert(parsed, notificationKey = sbn.key, postTimeMs = timestampMs)
+            .upsert(
+                parsed,
+                notificationKey = sbn.key,
+                postTimeMs = timestampMs,
+                owner = activeOwner,
+            )
 
         // Write to durable storage before emitting an update to the UI.
         if (result.changed) {

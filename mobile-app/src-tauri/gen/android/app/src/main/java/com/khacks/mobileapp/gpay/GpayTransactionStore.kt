@@ -35,17 +35,51 @@ class GpayTransactionStore internal constructor(
     private var records: MutableList<StoredRecord> = mutableListOf()
     private var loaded = false
 
-    fun list(): List<GpayTransaction> = synchronized(lock) {
+    fun list(owner: String? = null): List<GpayTransaction> = synchronized(lock) {
         ensureLoaded()
-        records.map { it.transaction }
+        val norm = normalizeOwner(owner)
+        if (norm == null) return records.map { it.transaction }
+        return records.filter { it.transaction.owner == norm }.map { it.transaction }
+    }
+
+    fun listLegacy(): List<GpayTransaction> = synchronized(lock) {
+        ensureLoaded()
+        records.filter { it.transaction.owner == null }.map { it.transaction }
+    }
+
+    fun claimLegacy(owner: String): Int = synchronized(lock) {
+        ensureLoaded()
+        val norm = normalizeOwner(owner) ?: return 0
+        var claimed = 0
+        records = records.map { rec ->
+            if (rec.transaction.owner == null) {
+                claimed += 1
+                rec.copy(transaction = rec.transaction.copy(owner = norm))
+            } else {
+                rec
+            }
+        }.toMutableList()
+        if (claimed > 0) persistLocked()
+        return claimed
+    }
+
+    fun discardLegacy(): Int = synchronized(lock) {
+        ensureLoaded()
+        val before = records.size
+        records.removeAll { it.transaction.owner == null }
+        val removed = before - records.size
+        if (removed > 0) persistLocked()
+        return removed
     }
 
     fun upsert(
         parsed: ParsedGpayNotification,
         notificationKey: String?,
         postTimeMs: Long,
+        owner: String? = null,
     ): GpayUpsertResult = synchronized(lock) {
         ensureLoaded()
+        val normOwner = normalizeOwner(owner)
 
         val normalizedRef = parsed.reference?.trim()?.takeIf { it.isNotEmpty() }
         val refId = normalizedRef?.let {
@@ -57,19 +91,22 @@ class GpayTransactionStore internal constructor(
         }
         val fallbackId = "gpay_notif_${sha256Short("${notificationKey ?: "anon"}|$postTimeMs|${parsed.direction.name}|${parsed.amountMinor}|${parsed.currency}")}"
 
-        // 1. Match by stable payment reference ID.
+        // 1. Match by stable payment reference ID scoped to the same owner.
         if (refId != null) {
-            val refIdx = records.indexOfFirst { it.transaction.id == refId }
+            val refIdx = records.indexOfFirst {
+                it.transaction.id == refId && it.transaction.owner == normOwner
+            }
             if (refIdx >= 0) {
                 val existing = records[refIdx]
                 return@synchronized GpayUpsertResult(existing.transaction, changed = false)
             }
         }
 
-        // 2. Match exact repeated notification callback (same notificationKey + postTimeMs).
+        // 2. Match exact repeated notification callback (same notificationKey + postTimeMs + owner).
         if (notifInstanceHash != null) {
             val instIdx = records.indexOfFirst {
-                it.notificationInstanceHash == notifInstanceHash &&
+                it.transaction.owner == normOwner &&
+                    it.notificationInstanceHash == notifInstanceHash &&
                     it.transaction.direction == parsed.direction &&
                     it.transaction.amountMinor == parsed.amountMinor &&
                     it.transaction.currency == parsed.currency
@@ -83,7 +120,8 @@ class GpayTransactionStore internal constructor(
         //    within a short window when adding a payment reference to an unreferenced record.
         if (notifKeyHash != null) {
             val updateIdx = records.indexOfFirst {
-                it.notificationKeyHash == notifKeyHash &&
+                it.transaction.owner == normOwner &&
+                    it.notificationKeyHash == notifKeyHash &&
                     it.transaction.direction == parsed.direction &&
                     it.transaction.amountMinor == parsed.amountMinor &&
                     it.transaction.currency == parsed.currency &&
@@ -95,7 +133,7 @@ class GpayTransactionStore internal constructor(
             }
         }
 
-        // 4. Insert distinct transaction.
+        // 4. Insert distinct transaction scoped to owner.
         val created = GpayTransaction(
             id = refId ?: fallbackId,
             source = GpayTransaction.SOURCE_GPAY_NOTIFICATION,
@@ -104,6 +142,7 @@ class GpayTransactionStore internal constructor(
             currency = parsed.currency,
             notificationTimestampMs = parsed.notificationTimestampMs,
             reference = normalizedRef,
+            owner = normOwner,
         )
         records.add(
             StoredRecord(
@@ -117,9 +156,14 @@ class GpayTransactionStore internal constructor(
         GpayUpsertResult(created, changed = true)
     }
 
-    fun clear() = synchronized(lock) {
+    fun clear(owner: String? = null) = synchronized(lock) {
         ensureLoaded()
-        records.clear()
+        val norm = normalizeOwner(owner)
+        if (norm == null) {
+            records.clear()
+        } else {
+            records.removeAll { it.transaction.owner == norm }
+        }
         persistLocked()
     }
 
@@ -136,6 +180,7 @@ class GpayTransactionStore internal constructor(
             val upgraded = existing.transaction.copy(
                 id = upgradedId,
                 reference = normalizedRef,
+                supersedesId = if (upgradedId != existing.transaction.id) existing.transaction.id else existing.transaction.supersedesId,
             )
             records[index] = existing.copy(
                 transaction = upgraded,
@@ -181,11 +226,30 @@ class GpayTransactionStore internal constructor(
 
     companion object {
         private const val FILE_NAME = "gpay_transactions.json"
+        private const val PREFS_NAME = "kama_gpay_prefs"
+        private const val PREF_ACTIVE_OWNER = "active_owner"
         private const val MAX_RECORDS = 500
-        private const val IN_PLACE_UPDATE_WINDOW_MS = 5_000L
+        private const val IN_PLACE_UPDATE_WINDOW_MS = 15_000L
 
         @Volatile
         private var instance: GpayTransactionStore? = null
+
+        fun normalizeOwner(owner: String?): String? {
+            return owner?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+        }
+
+        fun getActiveOwner(context: Context): String? {
+            val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return normalizeOwner(prefs.getString(PREF_ACTIVE_OWNER, null))
+        }
+
+        fun setActiveOwner(context: Context, owner: String?) {
+            val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val norm = normalizeOwner(owner)
+            prefs.edit().apply {
+                if (norm == null) remove(PREF_ACTIVE_OWNER) else putString(PREF_ACTIVE_OWNER, norm)
+            }.apply()
+        }
 
         fun getInstance(context: Context): GpayTransactionStore {
             return instance ?: synchronized(this) {
@@ -214,6 +278,8 @@ class GpayTransactionStore internal constructor(
                 sb.append("\"currency\":\"").append(escapeJson(tx.currency)).append("\",")
                 sb.append("\"notificationTimestampMs\":").append(tx.notificationTimestampMs).append(",")
                 sb.append("\"reference\":").append(nullableJsonString(tx.reference)).append(",")
+                sb.append("\"owner\":").append(nullableJsonString(tx.owner)).append(",")
+                sb.append("\"supersedesId\":").append(nullableJsonString(tx.supersedesId)).append(",")
                 sb.append("\"notificationKeyHash\":").append(nullableJsonString(rec.notificationKeyHash)).append(",")
                 sb.append("\"notificationInstanceHash\":").append(nullableJsonString(rec.notificationInstanceHash))
                 sb.append("}")
@@ -240,6 +306,8 @@ class GpayTransactionStore internal constructor(
                 if (currency != GpayTransaction.CURRENCY_INR) continue
                 val timestampMs = fields["notificationTimestampMs"]?.toLongOrNull()?.takeIf { it > 0L } ?: continue
                 val reference = fields["reference"]
+                val owner = normalizeOwner(fields["owner"])
+                val supersedesId = fields["supersedesId"]
                 val keyHash = fields["notificationKeyHash"]
                 val instHash = fields["notificationInstanceHash"]
 
@@ -253,6 +321,8 @@ class GpayTransactionStore internal constructor(
                             currency = currency,
                             notificationTimestampMs = timestampMs,
                             reference = reference,
+                            owner = owner,
+                            supersedesId = supersedesId,
                         ),
                         notificationKeyHash = keyHash,
                         notificationInstanceHash = instHash,

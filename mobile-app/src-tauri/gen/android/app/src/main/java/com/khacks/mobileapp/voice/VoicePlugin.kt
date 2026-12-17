@@ -55,6 +55,10 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
     private var currentRecognitionMode = "unavailable"
     private var pendingSpeakInvoke: Invoke? = null
     private var pendingSpeakArgs: SpeakReplyArgs? = null
+    private var recognitionSessionId: Long = 0L
+    private var activeUtteranceId: String? = null
+    private var smoothedRmsLevel: Float = 0f
+    private var lastRmsEmitMs: Long = 0L
 
     @Command
     fun checkMicPermission(invoke: Invoke) {
@@ -98,19 +102,7 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
             else -> "unavailable"
         }
 
-        val locales = JSArray()
-        if (ttsInitialized && !ttsInitError) {
-            for (tag in CANDIDATE_LOCALES) {
-                val loc = Locale.forLanguageTag(tag)
-                val status = tts?.isLanguageAvailable(loc) ?: TextToSpeech.LANG_NOT_SUPPORTED
-                if (status >= TextToSpeech.LANG_AVAILABLE) {
-                    locales.put(tag)
-                }
-            }
-        } else {
-            locales.put("en-IN")
-            locales.put("en-US")
-        }
+        val locales = collectAvailableLocales()
 
         val res = JSObject().apply {
             put("micPermission", resolveMicStatus(getPermissionState(ALIAS_RECORD_AUDIO)))
@@ -145,6 +137,16 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
 
         activity.runOnUiThread {
             try {
+                // Always stop active TTS playback before opening microphone
+                activeUtteranceId = null
+                tts?.stop()
+                emitTtsEvent("stopped", JSObject())
+
+                recognitionSessionId += 1L
+                val sessionId = recognitionSessionId
+                smoothedRmsLevel = 0f
+                lastRmsEmitMs = 0L
+
                 speechRecognizer?.destroy()
                 speechRecognizer = null
 
@@ -155,7 +157,7 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
                     currentRecognitionMode = "system_service"
                     SpeechRecognizer.createSpeechRecognizer(appContext)
                 }
-                recognizer.setRecognitionListener(buildRecognitionListener())
+                recognizer.setRecognitionListener(buildRecognitionListener(sessionId))
                 speechRecognizer = recognizer
 
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -175,6 +177,7 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
                 val res = JSObject().apply {
                     put("started", true)
                     put("processingMode", currentRecognitionMode)
+                    put("sessionId", sessionId)
                 }
                 invoke.resolve(res)
             } catch (e: Exception) {
@@ -195,10 +198,12 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun cancelListening(invoke: Invoke) {
         activity.runOnUiThread {
+            val cancelledSession = recognitionSessionId
+            recognitionSessionId += 1L
             speechRecognizer?.cancel()
             speechRecognizer?.destroy()
             speechRecognizer = null
-            emitVoiceEvent("cancelled", JSObject())
+            emitVoiceEvent("cancelled", JSObject().apply { put("sessionId", cancelledSession) })
             val res = JSObject().apply { put("cancelled", true) }
             invoke.resolve(res)
         }
@@ -231,6 +236,7 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun stopSpeaking(invoke: Invoke) {
         activity.runOnUiThread {
+            activeUtteranceId = null
             tts?.stop()
             emitTtsEvent("stopped", JSObject())
             val res = JSObject().apply { put("stopped", true) }
@@ -262,6 +268,8 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
 
     private fun releaseResources() {
         activity.runOnUiThread {
+            recognitionSessionId += 1L
+            activeUtteranceId = null
             speechRecognizer?.cancel()
             speechRecognizer?.destroy()
             speechRecognizer = null
@@ -275,6 +283,23 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
+    private fun collectAvailableLocales(): JSArray {
+        val locales = JSArray()
+        if (ttsInitialized && !ttsInitError) {
+            for (tag in CANDIDATE_LOCALES) {
+                val loc = Locale.forLanguageTag(tag)
+                val status = tts?.isLanguageAvailable(loc) ?: TextToSpeech.LANG_NOT_SUPPORTED
+                if (status >= TextToSpeech.LANG_AVAILABLE) {
+                    locales.put(tag)
+                }
+            }
+        } else {
+            locales.put("en-IN")
+            locales.put("en-US")
+        }
+        return locales
+    }
+
     private fun ensureTtsInitialized() {
         if (tts != null || ttsInitError) return
         val appContext = activity.applicationContext
@@ -284,15 +309,20 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
                     ttsInitialized = true
                     tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                         override fun onStart(utteranceId: String?) {
+                            if (utteranceId == null || utteranceId != activeUtteranceId) return
                             emitTtsEvent("started", JSObject().apply { put("utteranceId", utteranceId) })
                         }
 
                         override fun onDone(utteranceId: String?) {
+                            if (utteranceId == null || utteranceId != activeUtteranceId) return
+                            activeUtteranceId = null
                             emitTtsEvent("done", JSObject().apply { put("utteranceId", utteranceId) })
                         }
 
                         @Deprecated("Deprecated in Java")
                         override fun onError(utteranceId: String?) {
+                            if (utteranceId == null || utteranceId != activeUtteranceId) return
+                            activeUtteranceId = null
                             emitTtsEvent(
                                 "error",
                                 JSObject().apply {
@@ -303,6 +333,8 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
                         }
 
                         override fun onError(utteranceId: String?, errorCode: Int) {
+                            if (utteranceId == null || utteranceId != activeUtteranceId) return
+                            activeUtteranceId = null
                             emitTtsEvent(
                                 "error",
                                 JSObject().apply {
@@ -313,9 +345,19 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
                         }
 
                         override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                            if (utteranceId != null && utteranceId == activeUtteranceId) {
+                                activeUtteranceId = null
+                            }
                             emitTtsEvent("stopped", JSObject().apply { put("utteranceId", utteranceId) })
                         }
                     })
+                    emitTtsEvent(
+                        "ready",
+                        JSObject().apply {
+                            put("ttsReady", true)
+                            put("supportedLocales", collectAvailableLocales())
+                        },
+                    )
                     val queuedInvoke = pendingSpeakInvoke
                     val queuedArgs = pendingSpeakArgs
                     pendingSpeakInvoke = null
@@ -325,6 +367,13 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
                     }
                 } else {
                     ttsInitError = true
+                    emitTtsEvent(
+                        "ready",
+                        JSObject().apply {
+                            put("ttsReady", false)
+                            put("supportedLocales", JSArray())
+                        },
+                    )
                     val queuedInvoke = pendingSpeakInvoke
                     pendingSpeakInvoke = null
                     pendingSpeakArgs = null
@@ -362,9 +411,11 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
         }
 
         val utteranceId = args.utteranceId ?: "kama_${System.currentTimeMillis()}"
+        activeUtteranceId = utteranceId
         val cleanText = sanitizeForSpeech(args.text)
         val result = engine.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         if (result == TextToSpeech.ERROR) {
+            activeUtteranceId = null
             invoke.reject("Unable to start spoken playback.")
             return
         }
@@ -378,25 +429,52 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolve(res)
     }
 
-    private fun buildRecognitionListener(): RecognitionListener {
+    private fun buildRecognitionListener(sessionId: Long): RecognitionListener {
         return object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
-                emitVoiceEvent("listening", JSObject().apply { put("processingMode", currentRecognitionMode) })
+                if (sessionId != recognitionSessionId) return
+                emitVoiceEvent(
+                    "listening",
+                    JSObject().apply {
+                        put("sessionId", sessionId)
+                        put("processingMode", currentRecognitionMode)
+                    },
+                )
             }
 
             override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(rmsdB: Float) {}
+
+            override fun onRmsChanged(rmsdB: Float) {
+                if (sessionId != recognitionSessionId) return
+                val now = System.currentTimeMillis()
+                if (now - lastRmsEmitMs < RMS_THROTTLE_MS) return
+                lastRmsEmitMs = now
+                // Normalize Android RMS dB (typically -2..12 dB) into 0.0..1.0 and smooth via EMA
+                val normalized = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
+                smoothedRmsLevel = (smoothedRmsLevel * 0.65f) + (normalized * 0.35f)
+                emitVoiceEvent(
+                    "rms",
+                    JSObject().apply {
+                        put("sessionId", sessionId)
+                        put("level", smoothedRmsLevel.toDouble())
+                    },
+                )
+            }
+
             override fun onBufferReceived(buffer: ByteArray?) {}
 
             override fun onEndOfSpeech() {
-                emitVoiceEvent("processing", JSObject())
+                if (sessionId != recognitionSessionId) return
+                emitVoiceEvent("processing", JSObject().apply { put("sessionId", sessionId) })
             }
 
             override fun onError(error: Int) {
+                if (sessionId != recognitionSessionId) return
                 val message = mapSpeechError(error)
                 emitVoiceEvent(
                     "error",
                     JSObject().apply {
+                        put("sessionId", sessionId)
                         put("code", error)
                         put("message", message)
                     },
@@ -404,12 +482,14 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
             }
 
             override fun onResults(results: Bundle?) {
+                if (sessionId != recognitionSessionId) return
                 val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 val transcript = matches?.firstOrNull()?.trim().orEmpty()
                 if (transcript.isEmpty()) {
                     emitVoiceEvent(
                         "error",
                         JSObject().apply {
+                            put("sessionId", sessionId)
                             put("code", SpeechRecognizer.ERROR_NO_MATCH)
                             put("message", "No speech recognized. Please try again or type your question.")
                         },
@@ -418,6 +498,7 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
                     emitVoiceEvent(
                         "result",
                         JSObject().apply {
+                            put("sessionId", sessionId)
                             put("transcript", transcript)
                             put("processingMode", currentRecognitionMode)
                         },
@@ -426,10 +507,17 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
+                if (sessionId != recognitionSessionId) return
                 val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 val transcript = matches?.firstOrNull()?.trim().orEmpty()
                 if (transcript.isNotEmpty()) {
-                    emitVoiceEvent("partial", JSObject().apply { put("transcript", transcript) })
+                    emitVoiceEvent(
+                        "partial",
+                        JSObject().apply {
+                            put("sessionId", sessionId)
+                            put("transcript", transcript)
+                        },
+                    )
                 }
             }
 
@@ -480,6 +568,7 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
         private const val ALIAS_RECORD_AUDIO = "recordAudio"
         private const val EVENT_VOICE = "voiceEvent"
         private const val EVENT_TTS = "ttsEvent"
+        private const val RMS_THROTTLE_MS = 65L
 
         private val CANDIDATE_LOCALES = listOf("en-IN", "en-US", "hi-IN", "ta-IN", "te-IN", "kn-IN", "mr-IN", "bn-IN")
 
