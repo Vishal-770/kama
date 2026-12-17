@@ -26,7 +26,7 @@ function AppContent() {
 
   if (isHydrating) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-background text-foreground">
+      <div className="flex h-full flex-col items-center justify-center gap-3 bg-background text-foreground">
         <img
           src="/logo.png"
           alt="Kama"
@@ -38,47 +38,59 @@ function AppContent() {
   }
 
   if (!isAuthenticated) {
-    return showAuth ? (
-      <AuthScreen onBack={() => setShowAuth(false)} />
-    ) : (
-      <OnboardingScreen onGetStarted={() => setShowAuth(true)} />
+    return (
+      <div className="h-full overflow-y-auto overscroll-contain">
+        {showAuth ? (
+          <AuthScreen onBack={() => setShowAuth(false)} />
+        ) : (
+          <OnboardingScreen onGetStarted={() => setShowAuth(true)} />
+        )}
+      </div>
     );
   }
 
   if (overlay === "sms") {
-    return <SmsReaderScreen onBack={() => setOverlay("none")} />;
+    return (
+      <div className="h-full overflow-y-auto overscroll-contain">
+        <SmsReaderScreen onBack={() => setOverlay("none")} />
+      </div>
+    );
   }
 
   if (overlay === "transfer") {
     return (
-      <TransferScreen
-        onBack={() => setOverlay("none")}
-        onSuccess={() => setActiveTab("activity")}
-      />
+      <div className="h-full overflow-y-auto overscroll-contain">
+        <TransferScreen
+          onBack={() => setOverlay("none")}
+          onSuccess={() => setActiveTab("activity")}
+        />
+      </div>
     );
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
-      {activeTab === "home" && (
-        <HomeScreen
-          onOpenAccounts={() => setActiveTab("accounts")}
-          onOpenTransfer={() => setOverlay("transfer")}
-          onOpenActivity={(initial = "transactions") => {
-            setActivityTab(initial);
-            setActiveTab("activity");
-          }}
-          onOpenProfile={() => setActiveTab("more")}
-          onOpenSmsReader={() => setOverlay("sms")}
-        />
-      )}
-      {activeTab === "accounts" && <AccountsScreen />}
-      {activeTab === "activity" && (
-        <ActivityScreen key={activityTab} initialTab={activityTab} />
-      )}
-      {activeTab === "more" && (
-        <ProfileScreen onOpenSmsReader={() => setOverlay("sms")} />
-      )}
+    <div className="flex h-full flex-col overflow-hidden bg-background">
+      <div className="flex-1 overflow-y-auto overscroll-contain">
+        {activeTab === "home" && (
+          <HomeScreen
+            onOpenAccounts={() => setActiveTab("accounts")}
+            onOpenTransfer={() => setOverlay("transfer")}
+            onOpenActivity={(initial = "transactions") => {
+              setActivityTab(initial);
+              setActiveTab("activity");
+            }}
+            onOpenProfile={() => setActiveTab("more")}
+            onOpenSmsReader={() => setOverlay("sms")}
+          />
+        )}
+        {activeTab === "accounts" && <AccountsScreen />}
+        {activeTab === "activity" && (
+          <ActivityScreen key={activityTab} initialTab={activityTab} />
+        )}
+        {activeTab === "more" && (
+          <ProfileScreen onOpenSmsReader={() => setOverlay("sms")} />
+        )}
+      </div>
 
       <MobileBottomNav
         activeTab={activeTab}
@@ -92,8 +104,8 @@ function AppContent() {
 function App() {
   return (
     <AuthProvider>
-      <div className="flex min-h-dvh w-full items-center justify-center overflow-x-hidden bg-muted/40">
-        <div className="min-h-dvh w-full max-w-[430px] bg-background shadow-sm sm:min-h-0 sm:aspect-[9/16] sm:overflow-y-auto sm:rounded-3xl sm:border sm:border-border">
+      <div className="flex h-dvh w-full items-center justify-center overflow-hidden bg-muted/40">
+        <div className="h-dvh w-full max-w-[430px] overflow-hidden bg-background shadow-sm sm:h-[min(92dvh,780px)] sm:aspect-[9/16] sm:rounded-3xl sm:border sm:border-border">
           <AppContent />
         </div>
       </div>

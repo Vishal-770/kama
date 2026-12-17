@@ -25,7 +25,7 @@ const RIGHT_TABS: { id: MobileTabId; label: string; icon: typeof Home }[] = [
   { id: "more", label: "More", icon: LayoutGrid },
 ];
 
-/** Thumb-reachable mobile bottom navigation bar with centered Send/Transfer button. */
+/** Fixed bottom navigation dock that sits outside the scroll container so content never hides behind it. */
 export function MobileBottomNav({
   activeTab,
   onTabChange,
@@ -63,7 +63,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Primary navigation"
-      className="sticky bottom-0 z-20 border-t border-border bg-background/95 px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
+      className="z-20 shrink-0 border-t border-border bg-background/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
     >
       <div className="flex items-center justify-around">
         {LEFT_TABS.map(renderTab)}
@@ -72,9 +72,9 @@ export function MobileBottomNav({
           type="button"
           onClick={onActionPress}
           aria-label="Send money"
-          className="-mt-4 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-4 ring-background transition-transform active:scale-[0.94]"
+          className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-transform active:scale-[0.94]"
         >
-          <Plus className="size-6" strokeWidth={2.5} />
+          <Plus className="size-5.5" strokeWidth={2.5} />
         </button>
 
         {RIGHT_TABS.map(renderTab)}
