@@ -13,14 +13,14 @@ interface OnboardingScreenProps {
 
 const VALUE_PILLARS = [
   { icon: FileCheck2, label: "Build\nIncome Proof" },
-  { icon: MessageSquareText, label: "Get Personalised\nGuidance" },
+  { icon: MessageSquareText, label: "Personalised\nGuidance" },
   { icon: Landmark, label: "Access\nLoans & Schemes" },
 ];
 
-/** First-screen mobile onboarding (9:16) with transparent hero cutout and three core pillars. */
+/** First-screen mobile onboarding with transparent hero cutout and three core pillars. */
 export function OnboardingScreen({ onGetStarted }: OnboardingScreenProps) {
   return (
-    <div className="flex h-full min-h-dvh flex-col justify-between bg-background px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <div className="flex min-h-full flex-col justify-between bg-background px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       {/* Brand header */}
       <header className="flex items-center gap-2.5">
         <img
@@ -34,7 +34,7 @@ export function OnboardingScreen({ onGetStarted }: OnboardingScreenProps) {
       </header>
 
       {/* Main hero content */}
-      <section className="my-auto flex flex-col pt-3 pb-2">
+      <section className="my-auto flex flex-col py-4">
         <h1 className="text-[28px] leading-[1.15] font-bold tracking-tight text-foreground">
           From Your
           <br />
@@ -48,10 +48,10 @@ export function OnboardingScreen({ onGetStarted }: OnboardingScreenProps) {
         </p>
 
         {/* Background-free cutout over subtle primary glow */}
-        <div className="relative mt-4 flex h-60 w-full items-end justify-center overflow-hidden">
+        <div className="relative mt-4 flex h-56 w-full items-end justify-center overflow-hidden">
           <div
             aria-hidden="true"
-            className="absolute bottom-2 size-48 rounded-full bg-primary/15 blur-xl"
+            className="absolute bottom-2 size-44 rounded-full bg-primary/15 blur-xl"
           />
           <img
             src={onboardingVendor}
@@ -76,16 +76,6 @@ export function OnboardingScreen({ onGetStarted }: OnboardingScreenProps) {
               </span>
             </div>
           ))}
-        </div>
-
-        {/* Step dots */}
-        <div
-          className="mt-5 flex items-center justify-center gap-1.5"
-          aria-hidden="true"
-        >
-          <span className="h-1.5 w-5 rounded-full bg-primary" />
-          <span className="size-1.5 rounded-full bg-border" />
-          <span className="size-1.5 rounded-full bg-border" />
         </div>
       </section>
 

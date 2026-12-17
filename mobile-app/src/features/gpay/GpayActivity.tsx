@@ -147,7 +147,7 @@ export function GpayActivity() {
       </div>
 
       <Card className="border-border bg-card">
-        <CardContent className="space-y-3 p-4">
+        <CardContent className="space-y-3">
           {uiState === "error" && error && (
             <div className="space-y-2.5 rounded-xl bg-destructive/10 p-3 text-xs text-destructive">
               <div className="flex items-start gap-2">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
+  CreditCard,
   FileText,
   Pencil,
   Plus,
@@ -34,12 +35,10 @@ export function AccountsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Open account sheet
   const [openSheet, setOpenSheet] = useState(false);
   const [newNickname, setNewNickname] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Cash action sheet (deposit / withdraw / rename)
   const [actionAccount, setActionAccount] = useState<AccountInfo | null>(null);
   const [actionType, setActionType] = useState<
     "deposit" | "withdraw" | "rename" | "statements" | null
@@ -235,7 +234,7 @@ export function AccountsScreen() {
         <div>
           <h1 className="text-lg font-bold tracking-tight">INR Accounts</h1>
           <p className="text-xs text-muted-foreground">
-            Manage balances, deposits & statements
+            Balances, funding & statements
           </p>
         </div>
         <Button
@@ -245,14 +244,14 @@ export function AccountsScreen() {
             setError(null);
             setOpenSheet(true);
           }}
-          className="h-10 gap-1.5 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground active:scale-[0.97]"
+          className="h-10 gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground active:scale-[0.97]"
         >
           <Plus className="size-4" />
-          Open
+          New
         </Button>
       </header>
 
-      <main className="flex-1 space-y-3 px-4 py-4 pb-6">
+      <main className="flex-1 space-y-4 px-4 py-4 pb-6">
         {feedback && (
           <div className="rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2.5 text-xs font-medium text-primary">
             {feedback}
@@ -265,24 +264,26 @@ export function AccountsScreen() {
         )}
 
         {isLoading ? (
-          <Card className="border-border bg-card">
-            <CardContent className="p-6 text-center text-xs text-muted-foreground">
+          <Card className="border-border bg-card py-6">
+            <CardContent className="text-center text-xs text-muted-foreground">
               Loading accounts...
             </CardContent>
           </Card>
         ) : accounts.length === 0 ? (
-          <Card className="border-border bg-card">
-            <CardContent className="space-y-3 p-6 text-center">
-              <Wallet className="mx-auto size-8 text-muted-foreground" />
-              <p className="text-sm font-medium">No INR account yet</p>
+          <Card className="border-border bg-card py-8">
+            <CardContent className="space-y-3 text-center">
+              <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/12 text-primary">
+                <Wallet className="size-6" />
+              </div>
+              <p className="text-base font-semibold">No INR account yet</p>
               <p className="text-xs text-muted-foreground">
-                Open a zero-balance INR account to deposit simulated funds and
-                send transfers.
+                Open a zero-balance INR account to deposit simulated funds,
+                transfer money, and generate statements.
               </p>
               <Button
                 type="button"
                 onClick={() => setOpenSheet(true)}
-                className="h-11 rounded-xl bg-primary text-primary-foreground"
+                className="h-11 rounded-xl bg-primary px-6 text-primary-foreground"
               >
                 Open INR Account
               </Button>
@@ -292,44 +293,47 @@ export function AccountsScreen() {
           accounts.map((acc) => {
             const isActive = acc.status === "active";
             return (
-              <Card key={acc.id} className="border-border bg-card">
-                <CardContent className="space-y-3.5 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h2 className="truncate text-base font-semibold">
-                          {acc.nickname || "Primary INR Account"}
-                        </h2>
-                        <Badge
-                          variant={isActive ? "default" : "secondary"}
-                          className="text-[10px] uppercase"
-                        >
-                          {acc.status}
-                        </Badge>
-                      </div>
-                      <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                        A/C {acc.account_number.slice(0, 8)}…
-                        {acc.account_number.slice(-4)}
-                      </p>
+              <Card
+                key={acc.id}
+                className="overflow-hidden border-border bg-card py-0"
+              >
+                {/* Virtual Card Header */}
+                <div className="bg-gradient-to-r from-secondary to-secondary/90 px-4 py-4 text-secondary-foreground">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <CreditCard className="size-4 text-primary" />
+                      <span className="text-xs font-semibold">
+                        {acc.nickname || "Primary INR Account"}
+                      </span>
                     </div>
-
-                    <p className="text-lg font-bold tracking-tight">
-                      {formatPaise(acc.balance)}
-                    </p>
+                    <Badge
+                      variant={isActive ? "default" : "secondary"}
+                      className="text-[10px] uppercase"
+                    >
+                      {acc.status}
+                    </Badge>
                   </div>
+                  <p className="mt-3 text-2xl font-bold tracking-tight tabular-nums">
+                    {formatPaise(acc.balance)}
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-secondary-foreground/70">
+                    A/C {acc.account_number.slice(0, 8)} ••••{" "}
+                    {acc.account_number.slice(-4)} · INR
+                  </p>
+                </div>
 
+                <CardContent className="space-y-3 py-4">
                   {isActive && (
-                    <div className="grid grid-cols-2 gap-2 pt-1">
+                    <div className="grid grid-cols-2 gap-2.5">
                       <Button
                         type="button"
-                        variant="secondary"
                         onClick={() => {
                           setActionAccount(acc);
                           setActionType("deposit");
                           setAmountInput("");
                           setError(null);
                         }}
-                        className="h-11 gap-1.5 rounded-xl text-xs font-semibold active:scale-[0.97]"
+                        className="h-11 gap-1.5 rounded-xl bg-primary text-xs font-semibold text-primary-foreground active:scale-[0.97]"
                       >
                         <ArrowDownToLine className="size-4" />
                         Deposit
@@ -361,7 +365,7 @@ export function AccountsScreen() {
                           setActionType("rename");
                           setError(null);
                         }}
-                        className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-muted-foreground hover:text-foreground"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-muted-foreground hover:text-foreground"
                       >
                         <Pencil className="size-3.5" />
                         Rename
@@ -369,7 +373,7 @@ export function AccountsScreen() {
                       <button
                         type="button"
                         onClick={() => openStatements(acc)}
-                        className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-muted-foreground hover:text-foreground"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-muted-foreground hover:text-foreground"
                       >
                         <FileText className="size-3.5" />
                         Statements

@@ -115,13 +115,9 @@ export function ActivityScreen({
           value={tab}
           onValueChange={(v) => setTab(v as "transactions" | "notifications")}
         >
-          <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl bg-muted p-1">
-            <TabsTrigger value="transactions" className="h-9 rounded-lg text-xs">
-              Transactions
-            </TabsTrigger>
-            <TabsTrigger value="notifications" className="h-9 rounded-lg text-xs">
-              Notifications
-            </TabsTrigger>
+          <TabsList className="w-full">
+            <TabsTrigger value="transactions">Transactions</TabsTrigger>
+            <TabsTrigger value="notifications">Notifications</TabsTrigger>
           </TabsList>
 
           {error && (

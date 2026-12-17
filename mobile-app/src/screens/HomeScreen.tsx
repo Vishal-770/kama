@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  Eye,
+  EyeOff,
   PieChart,
+  Plus,
   RefreshCw,
   Send,
   Smartphone,
@@ -11,6 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
   SheetContent,
@@ -37,7 +41,7 @@ interface HomeScreenProps {
   onOpenSmsReader: () => void;
 }
 
-/** Home Dashboard wired to Phase 2 /dashboard, /dashboard/cashflow, /dashboard/spending, and /notifications/unread-count. */
+/** Real neobank-grade Home Dashboard wired to Phase 2 /dashboard, /cashflow, /spending, and /notifications. */
 export function HomeScreen({
   onOpenAccounts,
   onOpenTransfer,
@@ -50,6 +54,7 @@ export function HomeScreen({
   const [cashflow, setCashflow] = useState<Cashflow | null>(null);
   const [spending, setSpending] = useState<Spending | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [hideBalance, setHideBalance] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [insightsOpen, setInsightsOpen] = useState(false);
@@ -84,8 +89,16 @@ export function HomeScreen({
   }, [loadDashboard]);
 
   const displayName = user?.full_name || user?.username || "User";
-  const activeAccounts =
-    dashboard?.accounts.filter((a) => a.status === "active").length ?? 0;
+  const primaryAccount =
+    dashboard?.accounts.find((a) => a.status === "active") ??
+    dashboard?.accounts[0];
+
+  const quickActions = [
+    { label: "Send", icon: Send, onClick: onOpenTransfer },
+    { label: "Accounts", icon: Wallet, onClick: onOpenAccounts },
+    { label: "Insights", icon: PieChart, onClick: () => setInsightsOpen(true) },
+    { label: "SMS Scan", icon: Smartphone, onClick: onOpenSmsReader },
+  ];
 
   return (
     <div className="flex flex-1 flex-col bg-background text-foreground">
@@ -113,144 +126,133 @@ export function HomeScreen({
           </div>
         )}
 
-        {/* Balance & Cashflow Hero Card */}
-        <Card className="relative overflow-hidden border-0 bg-gradient-to-br from-primary via-primary to-secondary text-primary-foreground shadow-md">
-          <CardContent className="p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-medium text-primary-foreground/80">
-                  Total INR Balance · {activeAccounts} active{" "}
-                  {activeAccounts === 1 ? "account" : "accounts"}
-                </p>
-                <p className="mt-1.5 text-3xl font-bold tracking-tight">
-                  {isLoading && !dashboard
-                    ? "Loading..."
-                    : formatPaise(dashboard?.total_balance ?? 0)}
-                </p>
+        {/* Neobank Balance Card */}
+        <Card className="relative overflow-hidden border-0 bg-gradient-to-br from-primary via-primary to-secondary py-5 text-primary-foreground shadow-md">
+          <CardContent className="space-y-4 px-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="rounded-md bg-primary-foreground/15 px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase">
+                  Kama INR
+                </span>
+                {primaryAccount && (
+                  <span className="font-mono text-[11px] text-primary-foreground/80">
+                    •••• {primaryAccount.account_number.slice(-4)}
+                  </span>
+                )}
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={loadDashboard}
-                aria-label="Refresh dashboard"
-                className="size-9 rounded-full text-primary-foreground/90 hover:bg-primary-foreground/15"
-              >
-                <RefreshCw
-                  className={`size-4 ${isLoading ? "animate-spin" : ""}`}
-                />
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setHideBalance((v) => !v)}
+                  aria-label={hideBalance ? "Show balance" : "Hide balance"}
+                  className="size-8 rounded-full text-primary-foreground/90 hover:bg-primary-foreground/15"
+                >
+                  {hideBalance ? (
+                    <Eye className="size-4" />
+                  ) : (
+                    <EyeOff className="size-4" />
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={loadDashboard}
+                  aria-label="Refresh balance"
+                  className="size-8 rounded-full text-primary-foreground/90 hover:bg-primary-foreground/15"
+                >
+                  <RefreshCw
+                    className={`size-4 ${isLoading ? "animate-spin" : ""}`}
+                  />
+                </Button>
+              </div>
             </div>
 
-            {cashflow && (
-              <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-primary-foreground/12 p-3 text-xs">
-                <div>
-                  <p className="text-primary-foreground/75">Incoming</p>
-                  <p className="mt-0.5 font-semibold">
-                    {formatPaise(cashflow.incoming)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-primary-foreground/75">Outgoing</p>
-                  <p className="mt-0.5 font-semibold">
-                    {formatPaise(cashflow.outgoing)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-primary-foreground/75">Deposits</p>
-                  <p className="mt-0.5 font-semibold">
-                    {formatPaise(cashflow.simulated_deposits)}
-                  </p>
-                </div>
-              </div>
-            )}
+            <div>
+              <p className="text-xs text-primary-foreground/75">
+                Available Balance
+              </p>
+              <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums">
+                {isLoading && !dashboard
+                  ? "—"
+                  : hideBalance
+                    ? "₹ ••••••"
+                    : formatPaise(dashboard?.total_balance ?? 0)}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={onOpenAccounts}
+                className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary-foreground/18 text-xs font-semibold text-primary-foreground transition-transform active:scale-[0.97]"
+              >
+                <Plus className="size-4" />
+                Add Money
+              </button>
+              <button
+                type="button"
+                onClick={onOpenTransfer}
+                className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary-foreground text-xs font-semibold text-secondary transition-transform active:scale-[0.97]"
+              >
+                <Send className="size-3.5" />
+                Send
+              </button>
+            </div>
           </CardContent>
         </Card>
 
-        {/* 2x2 Quick Actions */}
-        <section aria-label="Quick actions" className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={onOpenTransfer}
-            className="text-left transition-transform active:scale-[0.97]"
-          >
-            <Card className="h-full min-h-[112px] border-border bg-card">
-              <CardContent className="flex h-full flex-col justify-between p-4">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-primary/12 text-primary">
-                  <Send className="size-5" />
-                </div>
-                <div className="mt-3">
-                  <h2 className="text-sm font-semibold">Send Money</h2>
-                  <p className="text-xs text-muted-foreground">
-                    Instant INR transfer
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenAccounts}
-            className="text-left transition-transform active:scale-[0.97]"
-          >
-            <Card className="h-full min-h-[112px] border-border bg-card">
-              <CardContent className="flex h-full flex-col justify-between p-4">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-primary/12 text-primary">
-                  <Wallet className="size-5" />
-                </div>
-                <div className="mt-3">
-                  <h2 className="text-sm font-semibold">Accounts & Cash</h2>
-                  <p className="text-xs text-muted-foreground">
-                    Deposit, withdraw, PDF
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setInsightsOpen(true)}
-            className="text-left transition-transform active:scale-[0.97]"
-          >
-            <Card className="h-full min-h-[112px] border-border bg-card">
-              <CardContent className="flex h-full flex-col justify-between p-4">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-primary/12 text-primary">
-                  <PieChart className="size-5" />
-                </div>
-                <div className="mt-3">
-                  <h2 className="text-sm font-semibold">Spending Insights</h2>
-                  <p className="text-xs text-muted-foreground">
-                    {spending ? formatPaise(spending.total) : "This month"}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenSmsReader}
-            className="text-left transition-transform active:scale-[0.97]"
-          >
-            <Card className="h-full min-h-[112px] border-border bg-card">
-              <CardContent className="flex h-full flex-col justify-between p-4">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-primary/12 text-primary">
-                  <Smartphone className="size-5" />
-                </div>
-                <div className="mt-3">
-                  <h2 className="text-sm font-semibold">SMS Reader</h2>
-                  <p className="text-xs text-muted-foreground">
-                    Local bank SMS PoC
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </button>
+        {/* Horizontal Quick Action Strip */}
+        <section
+          aria-label="Quick actions"
+          className="grid grid-cols-4 gap-2 text-center"
+        >
+          {quickActions.map(({ label, icon: Icon, onClick }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={onClick}
+              className="flex flex-col items-center gap-1.5 rounded-2xl py-1 transition-transform active:scale-[0.95]"
+            >
+              <div className="flex size-12 items-center justify-center rounded-2xl border border-border bg-card text-primary shadow-2xs">
+                <Icon className="size-5" strokeWidth={1.9} />
+              </div>
+              <span className="text-[11px] font-medium text-foreground">
+                {label}
+              </span>
+            </button>
+          ))}
         </section>
 
-        {/* Recent Transactions */}
+        {/* Monthly Cashflow Strip */}
+        {cashflow && (
+          <Card className="border-border bg-card py-3.5">
+            <CardContent className="grid grid-cols-3 divide-x divide-border px-2 text-center">
+              <div className="px-2">
+                <p className="text-[11px] text-muted-foreground">Money In</p>
+                <p className="mt-0.5 text-sm font-bold text-primary tabular-nums">
+                  {formatPaise(cashflow.incoming)}
+                </p>
+              </div>
+              <div className="px-2">
+                <p className="text-[11px] text-muted-foreground">Money Out</p>
+                <p className="mt-0.5 text-sm font-bold text-foreground tabular-nums">
+                  {formatPaise(cashflow.outgoing)}
+                </p>
+              </div>
+              <div className="px-2">
+                <p className="text-[11px] text-muted-foreground">Deposits</p>
+                <p className="mt-0.5 text-sm font-bold text-foreground tabular-nums">
+                  {formatPaise(cashflow.simulated_deposits)}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Recent Activity (Grouped native list) */}
         <section aria-label="Recent transactions" className="space-y-2.5">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">Recent Activity</h2>
@@ -259,65 +261,73 @@ export function HomeScreen({
               variant="ghost"
               size="sm"
               onClick={() => onOpenActivity("transactions")}
-              className="h-9 px-2 text-xs text-primary"
+              className="h-8 px-2 text-xs font-semibold text-primary"
             >
               See all
             </Button>
           </div>
 
-          {!isLoading && (!dashboard || dashboard.recent_transactions.length === 0) ? (
-            <Card className="border-border bg-card">
-              <CardContent className="p-4 text-center text-xs text-muted-foreground">
-                No transactions yet. Open an INR account and add a simulated
-                deposit to get started.
+          {!isLoading &&
+          (!dashboard || dashboard.recent_transactions.length === 0) ? (
+            <Card className="border-border bg-card py-5">
+              <CardContent className="text-center text-xs text-muted-foreground">
+                No transactions yet. Tap <strong className="text-foreground">Add Money</strong> above to fund your INR account.
               </CardContent>
             </Card>
           ) : (
-            dashboard?.recent_transactions.slice(0, 5).map((tx) => {
-              const isCredit = tx.type === "credit";
-              return (
-                <Card key={tx.id} className="border-border bg-card">
-                  <CardContent className="flex items-center justify-between gap-3 p-3.5">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${
-                          isCredit
-                            ? "bg-primary/15 text-primary"
-                            : "bg-destructive/15 text-destructive"
-                        }`}
-                      >
-                        {isCredit ? (
-                          <ArrowDownLeft className="size-4" />
-                        ) : (
-                          <ArrowUpRight className="size-4" />
-                        )}
+            <Card className="border-border bg-card py-1">
+              <CardContent className="px-0">
+                {dashboard?.recent_transactions.slice(0, 5).map((tx, idx, arr) => {
+                  const isCredit = tx.type === "credit";
+                  return (
+                    <div key={tx.id}>
+                      <div className="flex items-center justify-between gap-3 px-4 py-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div
+                            className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${
+                              isCredit
+                                ? "bg-primary/15 text-primary"
+                                : "bg-destructive/12 text-destructive"
+                            }`}
+                          >
+                            {isCredit ? (
+                              <ArrowDownLeft className="size-4" />
+                            ) : (
+                              <ArrowUpRight className="size-4" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium capitalize">
+                              {tx.description || tx.category}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              {formatShortDate(tx.created_at)} · {tx.category}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p
+                            className={`text-sm font-semibold tabular-nums ${
+                              isCredit ? "text-primary" : "text-foreground"
+                            }`}
+                          >
+                            {isCredit ? "+" : "-"}
+                            {formatPaise(tx.amount)}
+                          </p>
+                          <Badge
+                            variant="outline"
+                            className="mt-0.5 text-[10px]"
+                          >
+                            {tx.type}
+                          </Badge>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium capitalize">
-                          {tx.description || tx.category}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatShortDate(tx.created_at)}
-                        </p>
-                      </div>
+                      {idx < arr.length - 1 && <Separator />}
                     </div>
-                    <div className="text-right">
-                      <p
-                        className={`text-sm font-semibold ${
-                          isCredit ? "text-primary" : "text-destructive"
-                        }`}
-                      >
-                        {isCredit ? "+" : "-"}
-                        {formatPaise(tx.amount)}
-                      </p>
-                      <Badge variant="outline" className="mt-0.5 text-[10px]">
-                        {tx.category}
-                      </Badge>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })
+                  );
+                })}
+              </CardContent>
+            </Card>
           )}
         </section>
 
@@ -340,7 +350,7 @@ export function HomeScreen({
                   <span className="text-xs text-muted-foreground">
                     {spending.from_date} to {spending.to_date}
                   </span>
-                  <span className="text-lg font-bold">
+                  <span className="text-lg font-bold tabular-nums">
                     {formatPaise(spending.total)}
                   </span>
                 </div>
@@ -355,7 +365,7 @@ export function HomeScreen({
                       className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm"
                     >
                       <span className="font-medium capitalize">{cat}</span>
-                      <span className="font-semibold">
+                      <span className="font-semibold tabular-nums">
                         {formatPaise(amount)}
                       </span>
                     </div>

@@ -134,7 +134,7 @@ export function ProfileScreen({ onOpenSmsReader }: ProfileScreenProps) {
 
         {/* Local Android SMS Reader PoC */}
         <Card className="border-border bg-card">
-          <CardContent className="flex items-center justify-between gap-3 p-4">
+          <CardContent className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex size-10 items-center justify-center rounded-xl bg-primary/12 text-primary">
                 <Smartphone className="size-5" />
@@ -160,7 +160,7 @@ export function ProfileScreen({ onOpenSmsReader }: ProfileScreenProps) {
 
         {/* Edit Profile */}
         <Card className="border-border bg-card">
-          <CardContent className="p-4">
+          <CardContent>
             <h2 className="mb-3 text-sm font-semibold">Profile Details</h2>
             <form onSubmit={handleSaveProfile} className="space-y-3">
               <div className="space-y-1.5">
@@ -200,7 +200,7 @@ export function ProfileScreen({ onOpenSmsReader }: ProfileScreenProps) {
 
         {/* Change Password */}
         <Card className="border-border bg-card">
-          <CardContent className="p-4">
+          <CardContent>
             <h2 className="mb-3 text-sm font-semibold">Change Password</h2>
             <form onSubmit={handleChangePassword} className="space-y-3">
               <Input
@@ -231,7 +231,7 @@ export function ProfileScreen({ onOpenSmsReader }: ProfileScreenProps) {
 
         {/* Active Sessions */}
         <Card className="border-border bg-card">
-          <CardContent className="space-y-2.5 p-4">
+          <CardContent className="space-y-2.5">
             <div className="flex items-center gap-2">
               <Shield className="size-4 text-primary" />
               <h2 className="text-sm font-semibold">
@@ -272,7 +272,7 @@ export function ProfileScreen({ onOpenSmsReader }: ProfileScreenProps) {
 
         {/* API Endpoint Config */}
         <Card className="border-border bg-card">
-          <CardContent className="space-y-2.5 p-4">
+          <CardContent className="space-y-2.5">
             <Label htmlFor="api-url" className="text-xs font-semibold">
               Backend API URL
             </Label>

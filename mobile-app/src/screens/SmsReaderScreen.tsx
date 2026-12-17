@@ -142,7 +142,7 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+    <div className="flex min-h-full flex-col bg-background text-foreground">
       {/* Sticky mobile top bar */}
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-background/95 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-sm">
         <div className="flex items-center gap-2">
@@ -183,7 +183,7 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
       <main className="flex-1 space-y-4 px-4 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         {/* Permission & Controls Card */}
         <Card className="border-border bg-card">
-          <CardContent className="space-y-4 p-4">
+          <CardContent className="space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="size-5 text-primary" />

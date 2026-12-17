@@ -179,7 +179,7 @@ export function TransferScreen({ onBack, onSuccess }: TransferScreenProps) {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+    <div className="flex min-h-full flex-col bg-background text-foreground">
       <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-border bg-background/95 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-sm">
         <Button
           type="button"
@@ -286,7 +286,7 @@ export function TransferScreen({ onBack, onSuccess }: TransferScreenProps) {
 
             {/* Find Recipient */}
             <Card className="border-border bg-card">
-              <CardContent className="space-y-3 p-4">
+              <CardContent className="space-y-3">
                 <form onSubmit={handleLookup} className="flex gap-2">
                   <div className="relative flex-1">
                     <Search className="pointer-events-none absolute top-3.5 left-3 size-4 text-muted-foreground" />
@@ -347,7 +347,7 @@ export function TransferScreen({ onBack, onSuccess }: TransferScreenProps) {
             {/* Amount & Preview */}
             {recipient && (
               <Card className="border-border bg-card">
-                <CardContent className="p-4">
+                <CardContent>
                   <form onSubmit={handlePreview} className="space-y-3.5">
                     <div className="space-y-1.5">
                       <Label className="text-xs">From Account</Label>
