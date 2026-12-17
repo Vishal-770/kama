@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Droplet, Flame, Globe, Lightbulb, Phone, Tv } from "lucide-react";
+import { toast } from "sonner";
 import { ConfirmDrawer } from "@/components/mobile/ConfirmDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -152,7 +153,6 @@ function Requests({ accounts, review }: WorkspaceProps) {
   const [tab, setTab] = useState("payer");
   const [create, setCreate] = useState(false);
   const [pay, setPay] = useState<PaymentRequestInfo>();
-  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const requests = useBankData<PaymentRequestInfo[]>(`/payment-requests?role=${tab}`);
   async function respond(id: number, action: "decline" | "cancel") {
@@ -160,9 +160,9 @@ function Requests({ accounts, review }: WorkspaceProps) {
     setBusy(true);
     try {
       await apiRequest(`/payment-requests/${id}/${action}`, { method: "POST" });
-      setReason(action === "decline" ? "Request declined." : "Request cancelled.");
+      toast.success(action === "decline" ? "Request declined." : "Request cancelled.");
       notifyBankingChange();
-    } catch (cause) { setReason(errorText(cause)); }
+    } catch (cause) { toast.error(errorText(cause)); }
     finally { setBusy(false); }
   }
   return <div className="flex flex-col gap-4">
@@ -171,7 +171,6 @@ function Requests({ accounts, review }: WorkspaceProps) {
       <Button className="h-11 rounded-xl" aria-pressed={tab === "requester"} variant={tab === "requester" ? "default" : "outline"} onClick={() => { setTab("requester"); setPay(undefined); }}>Outgoing</Button>
       <Button className="h-11 rounded-xl" variant="outline" onClick={() => setCreate(!create)}>{create ? "Dismiss form" : "Request money"}</Button>
     </div>
-    {reason && <Alert className="rounded-xl border-border bg-card"><AlertDescription>{reason}</AlertDescription></Alert>}
     {create && <ActionForm label="Send payment request" submit={async form => {
       await apiRequest("/payment-requests", { method: "POST", body: {
         requester_account_id: Number(form.get("account")), payer_username: textField(form, "payer"),
@@ -220,7 +219,6 @@ function Requests({ accounts, review }: WorkspaceProps) {
 
 function Mandates({ accounts, review }: WorkspaceProps) {
   const [create, setCreate] = useState(false);
-  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState("");
   const [pendingConfirm, setPendingConfirm] = useState<
@@ -234,15 +232,14 @@ function Mandates({ accounts, review }: WorkspaceProps) {
     setBusy(true);
     try {
       const updated = await apiRequest<MandateInfo>(`/mandates/${id}/${action}`, { method: "POST" });
-      setMessage(`Mandate status: ${updated.status}.`);
+      toast.success(`Mandate status: ${updated.status}.`);
       notifyBankingChange();
-    } catch (cause) { setMessage(errorText(cause)); }
+    } catch (cause) { toast.error(errorText(cause)); }
     finally { setBusy(false); }
   }
   return <div className="flex flex-col gap-4">
     <p className="text-sm text-muted-foreground">Run a payment cycle manually when it becomes due in the sandbox.</p>
     <div className="flex flex-wrap gap-2"><Button variant="outline" className="h-11 rounded-xl" onClick={() => setCreate(!create)}>{create ? "Dismiss form" : "Create mandate"}</Button></div>
-    {message && <Alert className="rounded-xl border-border bg-card"><AlertDescription>{message}</AlertDescription></Alert>}
     {create && <ActionForm label="Create mandate" submit={async form => {
       const name = textField(form, "recipient");
       const recipient = await apiRequest<Recipient>(`/users/${encodeURIComponent(name)}/recipient`);
@@ -304,7 +301,8 @@ function Mandates({ accounts, review }: WorkspaceProps) {
             await apiRequest("/mandates", { method: "POST", body: pendingConfirm.body });
             setCreate(false);
             notifyBankingChange();
-          } catch (cause) { setMessage(errorText(cause)); }
+            toast.success("Mandate created.");
+          } catch (cause) { toast.error(errorText(cause)); }
           finally { setBusy(false); }
         }
         setPendingConfirm(null);

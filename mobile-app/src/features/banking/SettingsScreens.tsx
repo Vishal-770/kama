@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { ConfirmDrawer } from "@/components/mobile/ConfirmDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -21,18 +22,12 @@ import {
 
 export function PinSettings({ back, complete, initial = false }: { back?: () => void; complete?: () => void; initial?: boolean }) {
   const pin = useBankData<PinStatus>("/auth/transaction-pin");
-  const [message, setMessage] = useState("");
   return (
     <Screen title={initial ? "Set your transaction PIN" : "Transaction PIN"} back={back}>
       {!pin.data ? (
         <LoadState error={pin.error} reload={pin.reload} />
       ) : (
         <div className="flex flex-col gap-4">
-          {message && (
-            <Alert className="rounded-xl border-border bg-card">
-              <AlertDescription>{message}</AlertDescription>
-            </Alert>
-          )}
           {pin.data.locked_until && Date.parse(pin.data.locked_until) > Date.now() ? (
             <Alert variant="destructive" className="rounded-xl border-destructive/30 bg-destructive/10">
               <AlertDescription>Your PIN is locked until {dateTime(pin.data.locked_until)}.</AlertDescription>
@@ -48,7 +43,7 @@ export function PinSettings({ back, complete, initial = false }: { back?: () => 
                   body: { pin: value, current_pin: textField(form, "current") || null },
                 });
                 notifyBankingChange();
-                setMessage("Transaction PIN saved.");
+                toast.success("Transaction PIN saved.");
                 complete?.();
               }}
             >
@@ -91,7 +86,6 @@ export function Beneficiaries({ back }: { back: () => void }) {
   const list = useBankData<SavedRecipient[]>("/beneficiaries");
   const [filter, setFilter] = useState("");
   const [mode, setMode] = useState<"create" | number>();
-  const [status, setStatus] = useState("");
   const [pendingConfirm, setPendingConfirm] = useState<
     | { kind: "save"; username: string; nickname: string; accountId: number }
     | { kind: "remove"; id: number; username: string }
@@ -106,11 +100,6 @@ export function Beneficiaries({ back }: { back: () => void }) {
   return (
     <Screen title="Saved recipients" back={mode ? () => setMode(undefined) : back}>
       <div className="flex flex-col gap-4">
-        {status && (
-          <Alert className="rounded-xl border-border bg-card">
-            <AlertDescription>{status}</AlertDescription>
-          </Alert>
-        )}
         {mode === "create" ? (
           <ActionForm
             label="Save recipient"
@@ -237,11 +226,11 @@ export function Beneficiaries({ back }: { back: () => void }) {
               await apiRequest(`/beneficiaries/${pendingConfirm.id}`, { method: "DELETE" });
               setMode(undefined);
               list.reload();
-              setStatus("Recipient removed.");
+              toast.success("Recipient removed.");
             }
             setPendingConfirm(null);
           } catch (cause) {
-            setStatus(errorText(cause));
+            toast.error(errorText(cause));
             setPendingConfirm(null);
           } finally {
             setBusy(false);
@@ -255,7 +244,6 @@ export function Beneficiaries({ back }: { back: () => void }) {
 export function Disputes({ back, entry, detail }: { back: () => void; entry?: Transaction; detail: (id: number) => void }) {
   const disputes = useBankData<DisputeInfo[]>("/disputes");
   const [controls, setControls] = useState(false);
-  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState<
     | { kind: "create"; entryId: number; amount: number; reason: string }
@@ -266,11 +254,6 @@ export function Disputes({ back, entry, detail }: { back: () => void; entry?: Tr
   return (
     <Screen title={entry ? "Dispute a transaction" : "Disputes"} back={back}>
       <div className="flex flex-col gap-4">
-        {message && (
-          <Alert className="rounded-xl border-border bg-card">
-            <AlertDescription>{message}</AlertDescription>
-          </Alert>
-        )}
         {entry && !disputes.data?.some(row => row.entry_id === entry.id) && (
           <ActionForm
             label="Review and submit dispute"
@@ -385,7 +368,7 @@ export function Disputes({ back, entry, detail }: { back: () => void; entry?: Tr
                 method: "POST",
                 body: { entry_id: pendingConfirm.entryId, reason: pendingConfirm.reason },
               });
-              setMessage("Dispute opened.");
+              toast.success("Dispute opened.");
               notifyBankingChange();
             } else {
               await apiRequest(`/disputes/${pendingConfirm.id}/resolve`, {
@@ -393,11 +376,11 @@ export function Disputes({ back, entry, detail }: { back: () => void; entry?: Tr
                 body: { resolution: pendingConfirm.resolution, note: pendingConfirm.note },
               });
               notifyBankingChange();
-              setMessage("Sandbox resolution recorded.");
+              toast.success("Sandbox resolution recorded.");
             }
             setPendingConfirm(null);
           } catch (cause) {
-            setMessage(errorText(cause));
+            toast.error(errorText(cause));
             setPendingConfirm(null);
           } finally {
             setBusy(false);

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { KeyRound, LogOut, Smartphone, Users } from "lucide-react";
+import { KeyRound, LogOut, Users } from "lucide-react";
+import { toast } from "sonner";
 import { ConfirmDrawer } from "@/components/mobile/ConfirmDrawer";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { useAvatar } from "@/features/banking/avatar";
@@ -19,7 +19,6 @@ import { apiRequest, clearStoredTokens, getApiBaseUrl, setApiBaseUrlOverride } f
 import type { SessionInfo } from "@/types/api";
 
 interface ProfileScreenProps {
-  onOpenSmsReader: () => void;
   onPin: () => void;
   onBeneficiaries: () => void;
 }
@@ -29,11 +28,10 @@ type PendingConfirm =
   | { kind: "server"; href: string }
   | { kind: "logoutAll" };
 
-export function ProfileScreen({ onOpenSmsReader, onPin, onBeneficiaries }: ProfileScreenProps) {
+export function ProfileScreen({ onPin, onBeneficiaries }: ProfileScreenProps) {
   const { user, logout, logoutAll, refreshProfile } = useAuth();
   const avatar = useAvatar(user?.avatar_url, user?.updated_at);
   const sessions = useBankData<SessionInfo[]>("/auth/sessions");
-  const [status, setStatus] = useState("");
   const [working, setWorking] = useState(false);
   const [hide, setHide] = useState(() => localStorage.getItem("kama-hide-balance") === "yes");
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
@@ -42,7 +40,7 @@ export function ProfileScreen({ onOpenSmsReader, onPin, onBeneficiaries }: Profi
     if (working) return;
     setWorking(true);
     try { await (all ? logoutAll() : logout()); }
-    catch (cause) { setStatus(errorText(cause)); }
+    catch (cause) { toast.error(errorText(cause)); }
     finally { setWorking(false); }
   }
 
@@ -54,6 +52,7 @@ export function ProfileScreen({ onOpenSmsReader, onPin, onBeneficiaries }: Profi
         await apiRequest(`/auth/sessions/${pendingConfirm.sessionId}`, { method: "DELETE" });
         await refreshProfile();
         sessions.reload();
+        toast.success("Session revoked.");
       } else if (pendingConfirm.kind === "server") {
         await logout();
         setApiBaseUrlOverride(pendingConfirm.href);
@@ -62,7 +61,7 @@ export function ProfileScreen({ onOpenSmsReader, onPin, onBeneficiaries }: Profi
       }
       setPendingConfirm(null);
     } catch (cause) {
-      setStatus(errorText(cause));
+      toast.error(errorText(cause));
       setPendingConfirm(null);
     } finally {
       setWorking(false);
@@ -110,12 +109,6 @@ export function ProfileScreen({ onOpenSmsReader, onPin, onBeneficiaries }: Profi
           </div>
         </div>
 
-        {status && (
-          <Alert className="rounded-xl border-border bg-card">
-            <AlertDescription>{status}</AlertDescription>
-          </Alert>
-        )}
-
         <ActionForm
           label="Save profile"
           submit={async form => {
@@ -125,7 +118,7 @@ export function ProfileScreen({ onOpenSmsReader, onPin, onBeneficiaries }: Profi
             };
             await apiRequest("/users/me", { method: "PATCH", body: values });
             await refreshProfile();
-            setStatus("Profile saved.");
+            toast.success("Profile saved.");
           }}
         >
           <label className="flex flex-col gap-1.5 text-sm font-medium">
@@ -145,7 +138,7 @@ export function ProfileScreen({ onOpenSmsReader, onPin, onBeneficiaries }: Profi
             if (!(file instanceof File) || !file.size) throw new Error("Choose a photo to upload.");
             await apiRequest("/users/me/avatar", { method: "POST", body: form });
             await refreshProfile();
-            setStatus("Profile photo updated.");
+            toast.success("Profile photo updated.");
           }}
         >
           <label className="flex flex-col gap-1.5 text-sm font-medium">
@@ -157,7 +150,6 @@ export function ProfileScreen({ onOpenSmsReader, onPin, onBeneficiaries }: Profi
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" className="h-11 rounded-xl" onClick={onPin}><KeyRound className="size-4" /> Transaction PIN</Button>
           <Button variant="outline" className="h-11 rounded-xl" onClick={onBeneficiaries}><Users className="size-4" /> Saved recipients</Button>
-          <Button variant="outline" className="h-11 rounded-xl" onClick={onOpenSmsReader}><Smartphone className="size-4" /> Android SMS reader</Button>
         </div>
 
         <label className="flex min-h-11 items-center gap-2.5 text-sm font-medium">

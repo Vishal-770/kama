@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, Banknote, ChartNoAxesCombined, CreditCard, HandCoins, History, Landmark, List, Receipt, ScanLine, Shield, Smartphone, Users, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Banknote, ChartNoAxesCombined, CreditCard, HandCoins, History, Landmark, List, Receipt, ScanLine, Shield, Users, Wallet } from "lucide-react";
 import { MobileBottomNav, type MobileTabId } from "@/components/mobile/MobileBottomNav";
 import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { AccountsScreen, AccountDetails } from "@/screens/AccountsScreen";
 import { ActivityScreen, TransactionDetail } from "@/screens/ActivityScreen";
@@ -19,9 +20,9 @@ import type { PinStatus } from "@/types/banking";
 const Cards = lazy(() => import("@/features/banking/CardsScreen").then(module => ({ default: module.CardsScreen })));
 const Upi = lazy(() => import("@/features/banking/UpiScreen").then(module => ({ default: module.UpiScreen })));
 const Payments = lazy(() => import("@/features/banking/PaymentsScreen").then(module => ({ default: module.PaymentsScreen })));
-const SmsReader = lazy(() => import("@/screens/SmsReaderScreen").then(module => ({ default: module.SmsReaderScreen })));
+const IncomeGraph = lazy(() => import("@/features/income-graph/IncomeGraphScreen").then(module => ({ default: module.IncomeGraphScreen })));
 
-type Destination = MobileTabId | PaymentPage | "accounts" | "deposit" | "withdraw" | "send" | "services" | "beneficiaries" | "insights" | "disputes" | "pin" | "sms";
+type Destination = MobileTabId | PaymentPage | "accounts" | "deposit" | "withdraw" | "send" | "services" | "beneficiaries" | "insights" | "income" | "disputes" | "pin";
 interface Route {
   page: Destination;
   entry?: number;
@@ -44,8 +45,8 @@ const directory = [
   { page: "beneficiaries", label: "Saved recipients", icon: Users },
   { page: "transfers", label: "Transfer history", icon: List },
   { page: "insights", label: "Insights", icon: ChartNoAxesCombined },
+  { page: "income", label: "Income Graph (In progress)", icon: ChartNoAxesCombined },
   { page: "disputes", label: "Disputes", icon: Shield },
-  { page: "sms", label: "Android SMS reader", icon: Smartphone },
 ] as const;
 
 function AppContent() {
@@ -134,8 +135,7 @@ function BankingApp() {
     case "home": content = <HomeScreen onOpenAccounts={() => go("accounts")} onOpenTransfer={() => go("send")}
       onOpenActivity={(tab = "transactions") => go({ page: "activity", activityTab: tab })}
       onOpenProfile={() => go("profile")} onService={go} onTransaction={activity} />; break;
-    case "profile": content = <ProfileScreen onOpenSmsReader={() => go("sms")}
-      onPin={() => go("pin")} onBeneficiaries={() => go("beneficiaries")} />; break;
+    case "profile": content = <ProfileScreen onPin={() => go("pin")} onBeneficiaries={() => go("beneficiaries")} />; break;
     case "accounts":
     case "deposit":
     case "withdraw":
@@ -146,7 +146,6 @@ function BankingApp() {
     case "activity":
       if (route.entry) content = <TransactionDetail id={route.entry} back={back} dispute={dispute} />;
       break;
-    case "sms": content = <SmsReader onBack={back} />; break;
     case "send": content = <TransferScreen onBack={back} onSuccess={() => activity()} />; break;
     case "scan": content = <Upi activity={activity} />; break;
     case "cards": content = <Cards activity={activity} />; break;
@@ -159,6 +158,7 @@ function BankingApp() {
     case "pin": content = <PinSettings back={back} />; break;
     case "beneficiaries": content = <Beneficiaries back={back} />; break;
     case "insights": content = <Analytics back={back} />; break;
+    case "income": content = <IncomeGraph onBack={back} />; break;
     case "disputes": content = <Disputes key={route.entry ?? "all"} back={back} entry={route.entry ? disputeEntry : undefined} detail={activity} />; break;
     case "services":
       content = <Screen title="Banking services" back={back}>
@@ -211,6 +211,7 @@ function App() {
     <AuthProvider>
       <div className="kama-shell">
         <AppContent />
+        <Toaster position="top-center" />
       </div>
     </AuthProvider>
   );

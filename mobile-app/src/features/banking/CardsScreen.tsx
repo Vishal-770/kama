@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CreditCard, Snowflake, Wallet } from "lucide-react";
+import { toast } from "sonner";
 import { ConfirmDrawer } from "@/components/mobile/ConfirmDrawer";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -37,7 +37,6 @@ export function CardsScreen({ activity }: { activity: (entry?: number) => void }
   const [mode, setMode] = useState<"issue" | "limits" | "purchase">();
   const [selected, setSelected] = useState<number>();
   const [payment, setPayment] = useState<Payment>();
-  const [status, setStatus] = useState("");
   const [working, setWorking] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
   const card = cards.data?.find(item => item.id === selected);
@@ -46,7 +45,6 @@ export function CardsScreen({ activity }: { activity: (entry?: number) => void }
   async function executeConfirm() {
     if (!pendingConfirm || working) return;
     setWorking(true);
-    setStatus("");
     try {
       if (pendingConfirm.kind === "action") {
         const updated = await apiRequest<CardInfo>(
@@ -54,7 +52,7 @@ export function CardsScreen({ activity }: { activity: (entry?: number) => void }
           { method: "POST" },
         );
         notifyBankingChange();
-        setStatus(`${updated.label} is ${updated.status}.`);
+        toast.success(`${updated.label} is ${updated.status}.`);
       } else {
         await apiRequest(`/cards/${pendingConfirm.cardId}/limits`, {
           method: "PATCH",
@@ -65,11 +63,11 @@ export function CardsScreen({ activity }: { activity: (entry?: number) => void }
         });
         setMode(undefined);
         notifyBankingChange();
-        setStatus("Card limits updated.");
+        toast.success("Card limits updated.");
       }
       setPendingConfirm(null);
     } catch (error) {
-      setStatus(errorText(error));
+      toast.error(errorText(error));
       setPendingConfirm(null);
     } finally {
       setWorking(false);
@@ -106,11 +104,6 @@ export function CardsScreen({ activity }: { activity: (entry?: number) => void }
         <p className="text-sm text-muted-foreground">
           Kama cards work for simulated purchases inside the sandbox.
         </p>
-        {status && (
-          <Alert className="rounded-xl border-border bg-card">
-            <AlertDescription>{status}</AlertDescription>
-          </Alert>
-        )}
         {!cards.data || !accounts.data ? (
           <LoadState
             error={cards.error ?? accounts.error}

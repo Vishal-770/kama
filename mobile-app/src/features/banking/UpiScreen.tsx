@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Camera, Flashlight, ImagePlus } from "lucide-react";
 import decodeQr from "jsqr";
 import { toDataURL } from "qrcode";
+import { toast } from "sonner";
+import { ConfirmDrawer } from "@/components/mobile/ConfirmDrawer";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/api";
 import type { AccountInfo } from "@/types/api";
@@ -217,33 +219,33 @@ function Receive({ accounts }: { accounts: AccountInfo[] }) {
   const handles = useBankData<UpiHandleInfo[]>("/upi/handles");
   const [edit, setEdit] = useState(false);
   const [image, setImage] = useState("");
-  const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const active = handles.data?.filter(item => item.status === "active") ?? [];
 
   async function change(id: number, remove: boolean) {
-    if (busy || (remove && !window.confirm("Delete this Kama address?"))) return;
+    if (busy) return;
     setBusy(true);
     try {
       await apiRequest(`/upi/handles/${id}${remove ? "" : "/primary"}`, { method: remove ? "DELETE" : "PATCH" });
       setImage("");
       handles.reload();
-    } catch (cause) { setStatus(errorText(cause)); }
+      toast.success(remove ? "Kama address deleted." : "Primary address updated.");
+    } catch (cause) { toast.error(errorText(cause)); }
     finally { setBusy(false); }
   }
 
   if (!handles.data) return <LoadState error={handles.error} reload={handles.reload} />;
   return <div className="flex flex-col gap-4">
-    {status && <p role="status" className="text-sm text-muted-foreground">{status}</p>}
     <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-4">{active.map(handle => <li key={handle.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
       <div><strong>{handle.vpa}</strong>{handle.is_primary && <p className="text-xs text-muted-foreground">Primary address</p>}</div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" className="h-11 rounded-xl" onClick={async () => {
-          try { await navigator.clipboard.writeText(handle.vpa); setStatus("Address copied."); }
-          catch (cause) { setStatus(errorText(cause)); }
+          try { await navigator.clipboard.writeText(handle.vpa); toast.success("Address copied."); }
+          catch (cause) { toast.error(errorText(cause)); }
         }}>Copy</Button>
         {!handle.is_primary && <Button variant="outline" className="h-11 rounded-xl" disabled={busy} onClick={() => change(handle.id, false)}>Set primary</Button>}
-        <Button variant="destructive" className="h-11 rounded-xl" disabled={busy} onClick={() => change(handle.id, true)}>Delete</Button>
+        <Button variant="destructive" className="h-11 rounded-xl" disabled={busy} onClick={() => setConfirmDeleteId(handle.id)}>Delete</Button>
       </div>
     </li>)}</ul>
     {edit || !active.length ? <ActionForm label="Create address" submit={async form => {
@@ -266,11 +268,11 @@ function Receive({ accounts }: { accounts: AccountInfo[] }) {
     </ActionForm>}
     {image && <>
       <img className="aspect-square w-full max-w-60 rounded-2xl border border-border bg-card p-2" src={image} alt="Kama payment QR code" />
-      <Button variant="outline" onClick={async () => {
-        try { await saveFile(await (await fetch(image)).blob(), "kama-payment.png"); }
-        catch (cause) { setStatus(errorText(cause)); }
+      <Button variant="outline" className="h-11 rounded-xl" onClick={async () => {
+        try { await saveFile(await (await fetch(image)).blob(), "kama-payment.png"); toast.success("QR image saved."); }
+        catch (cause) { toast.error(errorText(cause)); }
       }}>Save QR image</Button>
-      {(androidExport || typeof navigator.share === "function") && <Button variant="outline" onClick={async () => {
+      {(androidExport || typeof navigator.share === "function") && <Button variant="outline" className="h-11 rounded-xl" onClick={async () => {
         try {
           const blob = await (await fetch(image)).blob();
           if (androidExport) {
@@ -281,9 +283,23 @@ function Receive({ accounts }: { accounts: AccountInfo[] }) {
           if (!navigator.canShare?.({ files: [file] })) throw new Error("Image sharing is unavailable. Save the QR image to share it.");
           await navigator.share({ files: [file], title: "Kama payment QR" });
         } catch (cause) {
-          if (!(cause instanceof DOMException && cause.name === "AbortError")) setStatus(errorText(cause));
+          if (!(cause instanceof DOMException && cause.name === "AbortError")) toast.error(errorText(cause));
         }
       }}>Share QR image</Button>}
     </>}
+    <ConfirmDrawer
+      open={confirmDeleteId !== null}
+      onOpenChange={open => { if (!open) setConfirmDeleteId(null); }}
+      title="Delete Kama address?"
+      description="People will no longer be able to pay this @kama address."
+      confirmLabel="Delete address"
+      destructive
+      busy={busy}
+      onConfirm={async () => {
+        if (confirmDeleteId === null) return;
+        await change(confirmDeleteId, true);
+        setConfirmDeleteId(null);
+      }}
+    />
   </div>;
 }
