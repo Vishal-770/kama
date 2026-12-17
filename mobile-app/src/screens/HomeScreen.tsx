@@ -13,6 +13,7 @@ import {
   type MobileTabId,
 } from "@/components/mobile/MobileBottomNav";
 import { MobileTopBar } from "@/components/mobile/MobileTopBar";
+import { GpayActivity } from "@/features/gpay/GpayActivity";
 
 interface HomeScreenProps {
   onBackToOnboarding?: () => void;
@@ -173,6 +174,8 @@ export function HomeScreen({
             );
           })}
         </section>
+
+        <GpayActivity />
       </main>
 
       <MobileBottomNav
