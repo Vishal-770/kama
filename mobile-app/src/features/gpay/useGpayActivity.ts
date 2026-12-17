@@ -1,9 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "@/context/AuthContext";
 import {
+  enqueueObservations,
+  flushIncomeQueue,
+  getSyncQueueSnapshot,
+  mapGpayToObservation,
+} from "@/features/income-graph/sync";
+import {
+  claimLegacyGpayTransactions,
   clearGpayTransactions,
+  discardLegacyGpayTransactions,
   getGpayAccessStatus,
   listGpayTransactions,
+  listLegacyGpayTransactions,
   openGpayNotificationAccessSettings,
+  setGpayActiveAccount,
   subscribeGpayUpdates,
 } from "./api";
 import type {
@@ -16,6 +27,7 @@ export interface UseGpayActivityResult {
   accessStatus: GpayAccessStatus;
   uiState: GpayUiState;
   transactions: GpayTransaction[];
+  legacyTransactions: GpayTransaction[];
   isLoading: boolean;
   isClearing: boolean;
   isOpeningSettings: boolean;
@@ -23,6 +35,8 @@ export interface UseGpayActivityResult {
   refresh: () => Promise<void>;
   openSettings: () => Promise<void>;
   clearActivity: () => Promise<void>;
+  claimLegacy: () => Promise<void>;
+  discardLegacy: () => Promise<void>;
 }
 
 function deriveUiState(
@@ -38,23 +52,42 @@ function deriveUiState(
 }
 
 export function useGpayActivity(): UseGpayActivityResult {
+  const { user } = useAuth();
+  const username = user?.username ?? null;
+
   const [accessStatus, setAccessStatus] =
     useState<GpayAccessStatus>("disabled");
   const [transactions, setTransactions] = useState<GpayTransaction[]>([]);
+  const [legacyTransactions, setLegacyTransactions] = useState<GpayTransaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isClearing, setIsClearing] = useState(false);
   const [isOpeningSettings, setIsOpeningSettings] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const syncIfOptedIn = useCallback(
+    async (saved: GpayTransaction[], activeOwner: string | null) => {
+      if (!activeOwner || saved.length === 0) return;
+      const snap = getSyncQueueSnapshot(activeOwner);
+      if (!snap.gpayOptedIn) return;
+      enqueueObservations(activeOwner, saved.map(mapGpayToObservation));
+      await flushIncomeQueue(activeOwner, { includeSimulator: false }).catch(() => {});
+    },
+    []
+  );
+
   const refresh = useCallback(async () => {
     try {
-      const [status, saved] = await Promise.all([
+      await setGpayActiveAccount(username).catch(() => {});
+      const [status, saved, legacy] = await Promise.all([
         getGpayAccessStatus(),
-        listGpayTransactions(),
+        listGpayTransactions(username),
+        username ? listLegacyGpayTransactions().catch(() => []) : Promise.resolve([]),
       ]);
       setAccessStatus(status);
       setTransactions(saved);
+      setLegacyTransactions(legacy);
       setError(null);
+      await syncIfOptedIn(saved, username);
     } catch (err) {
       setError(
         err instanceof Error
@@ -64,7 +97,7 @@ export function useGpayActivity(): UseGpayActivityResult {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [username, syncIfOptedIn]);
 
   useEffect(() => {
     let disposed = false;
@@ -139,7 +172,7 @@ export function useGpayActivity(): UseGpayActivityResult {
     setIsClearing(true);
     setError(null);
     try {
-      const updated = await clearGpayTransactions();
+      const updated = await clearGpayTransactions(username);
       setTransactions(updated);
     } catch (err) {
       setError(
@@ -150,6 +183,19 @@ export function useGpayActivity(): UseGpayActivityResult {
     } finally {
       setIsClearing(false);
     }
+  }, [username]);
+
+  const claimLegacy = useCallback(async () => {
+    if (!username) return;
+    const res = await claimLegacyGpayTransactions(username);
+    setTransactions(res.transactions);
+    setLegacyTransactions([]);
+    await syncIfOptedIn(res.transactions, username);
+  }, [username, syncIfOptedIn]);
+
+  const discardLegacy = useCallback(async () => {
+    await discardLegacyGpayTransactions();
+    setLegacyTransactions([]);
   }, []);
 
   const uiState = deriveUiState(accessStatus, transactions, error);
@@ -158,6 +204,7 @@ export function useGpayActivity(): UseGpayActivityResult {
     accessStatus,
     uiState,
     transactions,
+    legacyTransactions,
     isLoading,
     isClearing,
     isOpeningSettings,
@@ -165,5 +212,7 @@ export function useGpayActivity(): UseGpayActivityResult {
     refresh,
     openSettings,
     clearActivity,
+    claimLegacy,
+    discardLegacy,
   };
 }

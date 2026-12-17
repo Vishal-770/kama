@@ -19,6 +19,8 @@ data class GpayTransaction(
     val currency: String = CURRENCY_INR,
     val notificationTimestampMs: Long,
     val reference: String? = null,
+    val owner: String? = null,
+    val supersedesId: String? = null,
 ) {
     init {
         require(id.isNotBlank()) { "id must not be blank" }
@@ -35,6 +37,8 @@ data class GpayTransaction(
             put("currency", currency)
             put("notificationTimestampMs", notificationTimestampMs)
             put("reference", reference)
+            put("owner", owner)
+            put("supersedesId", supersedesId)
         }
     }
 

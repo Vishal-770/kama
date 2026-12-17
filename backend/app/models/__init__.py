@@ -3,6 +3,7 @@ from app.models.assistant import (
     AssistantConversation,
     AssistantMessage,
     AssistantPreference,
+    AssistantTurnReservation,
 )
 from app.models.banking import AuditLog, IdempotencyKey
 from app.models.beneficiaries import Beneficiary
@@ -97,6 +98,7 @@ __all__ = [
     "AssistantConversation",
     "AssistantMessage",
     "AssistantPreference",
+    "AssistantTurnReservation",
     "AuditLog",
     "AuthChallenge",
     "Beneficiary",

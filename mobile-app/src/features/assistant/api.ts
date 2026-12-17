@@ -1,5 +1,6 @@
 import { apiRequest } from "@/lib/api";
 import type {
+  ActionContext,
   AssistantChatResponse,
   AssistantHistoryResponse,
   AssistantPreferences,
@@ -9,12 +10,14 @@ import type {
 export async function sendAssistantMessage(params: {
   message: string;
   clientMessageId?: string;
+  actionContext?: ActionContext;
 }): Promise<AssistantChatResponse> {
   return apiRequest<AssistantChatResponse>("/assistant/chat", {
     method: "POST",
     body: {
       message: params.message,
       client_message_id: params.clientMessageId ?? null,
+      action_context: params.actionContext ?? null,
     },
   });
 }

@@ -40,6 +40,7 @@ export async function getVoiceCapabilities(): Promise<VoiceCapabilities> {
 export async function startVoiceListening(locale?: string): Promise<{
   started: boolean;
   processingMode: VoiceProcessingMode;
+  sessionId?: number;
 }> {
   if (!isTauri()) {
     throw new Error("Voice input is only available on Android devices.");

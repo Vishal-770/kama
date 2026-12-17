@@ -34,6 +34,28 @@ pub struct GpayTransaction {
     pub currency: String,
     pub notification_timestamp_ms: i64,
     pub reference: Option<String>,
+    pub owner: Option<String>,
+    pub supersedes_id: Option<String>,
+}
+
+#[cfg(target_os = "android")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OwnerFilterArgs {
+    pub owner: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClaimLegacyResponse {
+    pub claimed_count: i64,
+    pub transactions: Vec<GpayTransaction>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiscardLegacyResponse {
+    pub discarded_count: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -168,7 +190,52 @@ pub async fn open_gpay_notification_access_settings<R: Runtime>(
 }
 
 #[tauri::command]
+pub async fn set_gpay_active_account<R: Runtime>(
+    app: AppHandle<R>,
+    owner: Option<String>,
+) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        let state = app.state::<AndroidGpayState<R>>();
+        let _: serde_json::Value = state
+            .0
+            .run_mobile_plugin_async("setActiveAccount", OwnerFilterArgs { owner })
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, owner);
+        Ok(())
+    }
+}
+
+#[tauri::command]
 pub async fn list_gpay_transactions<R: Runtime>(
+    app: AppHandle<R>,
+    owner: Option<String>,
+) -> Result<ListGpayTransactionsResponse, String> {
+    #[cfg(target_os = "android")]
+    {
+        let state = app.state::<AndroidGpayState<R>>();
+        state
+            .0
+            .run_mobile_plugin_async("listTransactions", OwnerFilterArgs { owner })
+            .await
+            .map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, owner);
+        Ok(ListGpayTransactionsResponse {
+            transactions: Vec::new(),
+        })
+    }
+}
+
+#[tauri::command]
+pub async fn list_legacy_gpay_transactions<R: Runtime>(
     app: AppHandle<R>,
 ) -> Result<ListGpayTransactionsResponse, String> {
     #[cfg(target_os = "android")]
@@ -176,7 +243,7 @@ pub async fn list_gpay_transactions<R: Runtime>(
         let state = app.state::<AndroidGpayState<R>>();
         state
             .0
-            .run_mobile_plugin_async("listTransactions", ())
+            .run_mobile_plugin_async("listLegacyTransactions", ())
             .await
             .map_err(|e| e.to_string())
     }
@@ -190,21 +257,66 @@ pub async fn list_gpay_transactions<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn clear_gpay_transactions<R: Runtime>(
+pub async fn claim_legacy_gpay_transactions<R: Runtime>(
     app: AppHandle<R>,
-) -> Result<ClearGpayTransactionsResponse, String> {
+    owner: String,
+) -> Result<ClaimLegacyResponse, String> {
     #[cfg(target_os = "android")]
     {
         let state = app.state::<AndroidGpayState<R>>();
         state
             .0
-            .run_mobile_plugin_async("clearTransactions", ())
+            .run_mobile_plugin_async("claimLegacyTransactions", OwnerFilterArgs { owner: Some(owner) })
+            .await
+            .map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, owner);
+        Ok(ClaimLegacyResponse {
+            claimed_count: 0,
+            transactions: Vec::new(),
+        })
+    }
+}
+
+#[tauri::command]
+pub async fn discard_legacy_gpay_transactions<R: Runtime>(
+    app: AppHandle<R>,
+) -> Result<DiscardLegacyResponse, String> {
+    #[cfg(target_os = "android")]
+    {
+        let state = app.state::<AndroidGpayState<R>>();
+        state
+            .0
+            .run_mobile_plugin_async("discardLegacyTransactions", ())
             .await
             .map_err(|e| e.to_string())
     }
     #[cfg(not(target_os = "android"))]
     {
         let _ = app;
+        Ok(DiscardLegacyResponse { discarded_count: 0 })
+    }
+}
+
+#[tauri::command]
+pub async fn clear_gpay_transactions<R: Runtime>(
+    app: AppHandle<R>,
+    owner: Option<String>,
+) -> Result<ClearGpayTransactionsResponse, String> {
+    #[cfg(target_os = "android")]
+    {
+        let state = app.state::<AndroidGpayState<R>>();
+        state
+            .0
+            .run_mobile_plugin_async("clearTransactions", OwnerFilterArgs { owner })
+            .await
+            .map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, owner);
         Ok(ClearGpayTransactionsResponse {
             cleared: true,
             transactions: Vec::new(),

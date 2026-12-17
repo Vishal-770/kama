@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from app.views.banking import Input, PositiveInt64
 
 SourceType = Literal["bank_sms", "gpay_notification", "bank_simulator"]
+ClientImportSourceType = Literal["bank_sms", "gpay_notification"]
 Direction = Literal["credit", "debit"]
 TimePrecision = Literal["exact", "date_only", "observed_only"]
 ReferenceType = Literal[
@@ -34,8 +35,11 @@ Purpose = Literal[
 
 
 class ObservationInput(Input):
-    source_type: SourceType
+    source_type: ClientImportSourceType
     source_record_id: str = Field(min_length=1, max_length=128, pattern=r"^[^\x00]+$")
+    supersedes_source_record_id: str | None = Field(
+        default=None, min_length=1, max_length=128, pattern=r"^[^\x00]+$"
+    )
     direction: Direction
     amount: PositiveInt64
     currency: Literal["INR"] = "INR"

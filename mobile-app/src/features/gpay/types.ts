@@ -14,6 +14,8 @@ export interface GpayTransaction {
   currency: string;
   notificationTimestampMs: number;
   reference: string | null;
+  owner?: string | null;
+  supersedesId?: string | null;
 }
 
 export interface GpayActivityUpdatedEvent {

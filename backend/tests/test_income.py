@@ -283,3 +283,122 @@ async def test_two_same_amount_payments_and_correction_preserves_evidence(income
     assert summary["supported_earnings"] == 0
     assert summary["unsupported_earnings"] == 50_000
     assert summary["partial_evidence_coverage"] is True
+
+
+async def test_gpay_reference_upgrade_and_simulator_source_reservation(income_clients):
+    """Tests GPay record acquiring a reference later + merging with late SMS, plus reserving bank_simulator for server sync."""
+    a, b, _ = income_clients
+    await a.open_account()
+    initial_balance = await a.balance()
+
+    # Client cannot forge bank_simulator in /income/import
+    forged = await a.post(
+        "/income/import",
+        json={
+            "include_simulator": False,
+            "observations": [
+                {
+                    "source_type": "bank_simulator",
+                    "source_record_id": "sim_fake_1",
+                    "direction": "credit",
+                    "amount": 100_000,
+                    "currency": "INR",
+                    "observed_at": datetime.now(UTC).isoformat(),
+                    "time_precision": "exact",
+                }
+            ],
+        },
+    )
+    assert forged.status_code == 422
+
+    # Unreferenced GPay notification arrives first
+    t0 = datetime(2026, 12, 14, 11, 0, tzinfo=UTC)
+    r1 = await a.post(
+        "/income/import",
+        json={
+            "include_simulator": False,
+            "observations": [
+                {
+                    "source_type": "gpay_notification",
+                    "source_record_id": "gpay_notif_abc1",
+                    "direction": "credit",
+                    "amount": 120_000,
+                    "currency": "INR",
+                    "transaction_at": t0.isoformat(),
+                    "time_precision": "observed_only",
+                    "observed_at": t0.isoformat(),
+                    "institution": "Google Pay",
+                }
+            ],
+        },
+    )
+    assert r1.status_code == 200
+    tx_id = r1.json()["transaction_ids"][0]
+
+    # Bank SMS with UPI reference arrives separately (unmatched yet because GPay lacked reference)
+    r_sms = await a.post(
+        "/income/import",
+        json={
+            "include_simulator": False,
+            "observations": [
+                {
+                    "source_type": "bank_sms",
+                    "source_record_id": "sms_ref_late_1",
+                    "direction": "credit",
+                    "amount": 120_000,
+                    "currency": "INR",
+                    "reference_type": "upi_ref",
+                    "reference_value": "512345678900",
+                    "transaction_at": (t0 + timedelta(seconds=10)).isoformat(),
+                    "time_precision": "exact",
+                    "observed_at": (t0 + timedelta(seconds=10)).isoformat(),
+                    "hint_purpose": "gig_payout",
+                    "hint_label": "Delivery",
+                }
+            ],
+        },
+    )
+    assert r_sms.status_code == 200
+
+    # GPay record upgrades in-place to gpay_ref_xyz1 with supersedes_source_record_id -> reconciles cleanly into 1 corroborated tx!
+    r_upg = await a.post(
+        "/income/import",
+        json={
+            "include_simulator": False,
+            "observations": [
+                {
+                    "source_type": "gpay_notification",
+                    "source_record_id": "gpay_ref_xyz1",
+                    "supersedes_source_record_id": "gpay_notif_abc1",
+                    "direction": "credit",
+                    "amount": 120_000,
+                    "currency": "INR",
+                    "reference_type": "upi_ref",
+                    "reference_value": "512345678900",
+                    "transaction_at": t0.isoformat(),
+                    "time_precision": "observed_only",
+                    "observed_at": t0.isoformat(),
+                    "institution": "Google Pay",
+                }
+            ],
+        },
+    )
+    assert r_upg.status_code == 200
+    assert r_upg.json()["reconciled_count"] == 1
+    merged_id = r_upg.json()["transaction_ids"][0]
+    detail = (await a.get(f"/income/transactions/{merged_id}")).json()
+    assert detail["evidence_status"] == "corroborated"
+    assert len(detail["observations"]) == 2
+    assert await a.balance() == initial_balance
+    # Original orphan GPay tx should have been merged cleanly into the corroborated row
+    if merged_id != tx_id:
+        assert (await a.get(f"/income/transactions/{tx_id}")).status_code == 404
+
+    # _load_period_context must NOT read unrelated users' transfers into intermediary_edges
+    await b.open_account()
+    assert (await b.cash(200_000, path="deposits")).status_code == 201
+    c_other = income_clients[2]
+    await c_other.open_account()
+    assert (await b.send_payment(c_other, "inter_user_secret", amount=50_000)).status_code == 201
+    a_graph = (await a.get("/income/graph?month=2026-12")).json()
+    assert a_graph["review_view"]["circular_flows"] == []

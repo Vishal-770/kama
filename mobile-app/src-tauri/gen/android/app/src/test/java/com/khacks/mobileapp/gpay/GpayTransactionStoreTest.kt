@@ -134,4 +134,71 @@ class GpayTransactionStoreTest {
         val afterClear = GpayTransactionStore(file).list()
         assertTrue(afterClear.isEmpty())
     }
+
+    @Test
+    fun isolatesRecordsByOwnerHandlesLegacyAndPreservesSupersedesId() {
+        val file = newStoreFile()
+        val store = GpayTransactionStore(file)
+
+        // Legacy unowned capture (owner = null)
+        store.upsert(
+            ParsedGpayNotification(
+                direction = GpayDirection.CREDIT,
+                amountMinor = 25_000L,
+                notificationTimestampMs = 1_734_400_000_000L,
+                reference = null,
+            ),
+            notificationKey = "0|gpay|legacy1",
+            postTimeMs = 1_734_400_000_000L,
+            owner = null,
+        )
+
+        // Owner A captures unreferenced then upgrades with ref
+        val a1 = store.upsert(
+            ParsedGpayNotification(
+                direction = GpayDirection.CREDIT,
+                amountMinor = 40_000L,
+                notificationTimestampMs = 1_734_400_010_000L,
+                reference = null,
+            ),
+            notificationKey = "0|gpay|a1",
+            postTimeMs = 1_734_400_010_000L,
+            owner = "Alice",
+        )
+        val a1Upg = store.upsert(
+            ParsedGpayNotification(
+                direction = GpayDirection.CREDIT,
+                amountMinor = 40_000L,
+                notificationTimestampMs = 1_734_400_012_000L,
+                reference = "501234567890",
+            ),
+            notificationKey = "0|gpay|a1",
+            postTimeMs = 1_734_400_012_000L,
+            owner = "alice",
+        )
+        assertEquals(a1.transaction.id, a1Upg.transaction.supersedesId)
+
+        // Owner B has separate scope
+        store.upsert(
+            ParsedGpayNotification(
+                direction = GpayDirection.CREDIT,
+                amountMinor = 40_000L,
+                notificationTimestampMs = 1_734_400_012_000L,
+                reference = "501234567890",
+            ),
+            notificationKey = "0|gpay|b1",
+            postTimeMs = 1_734_400_012_000L,
+            owner = "bob",
+        )
+
+        assertEquals(1, store.list("alice").size)
+        assertEquals(1, store.list("bob").size)
+        assertEquals(1, store.listLegacy().size)
+
+        // Claim legacy explicitly into alice -> 2 records for alice, 0 legacy, bob unaffected
+        assertEquals(1, store.claimLegacy("alice"))
+        assertEquals(2, store.list("alice").size)
+        assertEquals(1, store.list("bob").size)
+        assertEquals(0, store.listLegacy().size)
+    }
 }

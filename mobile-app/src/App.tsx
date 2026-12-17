@@ -22,12 +22,13 @@ const Cards = lazy(() => import("@/features/banking/CardsScreen").then(module =>
 const Upi = lazy(() => import("@/features/banking/UpiScreen").then(module => ({ default: module.UpiScreen })));
 const Payments = lazy(() => import("@/features/banking/PaymentsScreen").then(module => ({ default: module.PaymentsScreen })));
 const IncomeGraph = lazy(() => import("@/features/income-graph/IncomeGraphScreen").then(module => ({ default: module.IncomeGraphScreen })));
+const SmsReader = lazy(() => import("@/screens/SmsReaderScreen").then(module => ({ default: module.SmsReaderScreen })));
 const AskKama = lazy(() => import("@/features/assistant/AskKamaScreen").then(module => ({ default: module.AskKamaScreen })));
 const SandboxV3 = lazy(() => import("@/features/banking/SandboxV3Screen").then(module => ({ default: module.SandboxV3Screen })));
 const WealthAndCredit = lazy(() => import("@/features/banking/WealthAndCreditScreen").then(module => ({ default: module.WealthAndCreditScreen })));
 const RailsAndGroups = lazy(() => import("@/features/banking/RailsAndGroupsScreen").then(module => ({ default: module.RailsAndGroupsScreen })));
 
-type Destination = MobileTabId | PaymentPage | "accounts" | "deposit" | "withdraw" | "send" | "services" | "beneficiaries" | "insights" | "income" | "assistant" | "disputes" | "pin" | "sandbox_v3" | "wealth" | "rails";
+type Destination = MobileTabId | PaymentPage | "accounts" | "deposit" | "withdraw" | "send" | "services" | "beneficiaries" | "insights" | "income" | "sms" | "assistant" | "disputes" | "pin" | "sandbox_v3" | "wealth" | "rails";
 interface Route {
   page: Destination;
   entry?: number;
@@ -51,7 +52,8 @@ const directory = [
   { page: "transfers", label: "Transfer history", icon: List },
   { page: "insights", label: "Insights", icon: ChartNoAxesCombined },
   { page: "assistant", label: "Ask Kama", icon: Sparkles },
-  { page: "income", label: "Income Graph (In progress)", icon: ChartNoAxesCombined },
+  { page: "income", label: "Income Graph", icon: ChartNoAxesCombined },
+  { page: "sms", label: "SMS & Data Sync", icon: Receipt },
   { page: "wealth", label: "Loans, FD/RD & Invest", icon: TrendingUp },
   { page: "rails", label: "Cash, Cheques & SHG", icon: Layers },
   { page: "sandbox_v3", label: "Identity, GST, AA & Family", icon: ShieldCheck },
@@ -174,8 +176,9 @@ function BankingApp() {
     case "pin": content = <PinSettings back={back} />; break;
     case "beneficiaries": content = <Beneficiaries back={back} />; break;
     case "insights": content = <Analytics back={back} />; break;
-    case "assistant": content = <AskKama onBack={back} onOpenBankEntry={activity} />; break;
+    case "assistant": content = <AskKama onBack={back} onOpenBankEntry={activity} onOpenIncomeGraph={() => go("income")} onOpenSmsImport={() => go("sms")} />; break;
     case "income": content = <IncomeGraph onBack={back} />; break;
+    case "sms": content = <SmsReader onBack={back} />; break;
     case "sandbox_v3": content = <SandboxV3 back={back} />; break;
     case "wealth": content = <WealthAndCredit back={back} />; break;
     case "rails": content = <RailsAndGroups back={back} />; break;

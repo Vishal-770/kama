@@ -45,24 +45,36 @@ export async function clearStoredTokens() {
   if (android) await invoke("write_refresh_token", { origin: getApiBaseUrl(), token: null });
 }
 
-async function transport(path: string, init: RequestInit) {
+async function transport(path: string, init: RequestInit & { callerSignal?: AbortSignal }) {
   const url = getApiBaseUrl() + path;
-  const options: RequestInit = { ...init, credentials: !native && path.startsWith("/auth/") ? "include" : "omit" };
-  const signal = AbortSignal.timeout?.(20000);
+  const timeoutSig = AbortSignal.timeout?.(20000);
+  const { callerSignal, ...fetchInit } = init;
+  const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  timeoutSig?.addEventListener("abort", onAbort, { once: true });
+  callerSignal?.addEventListener("abort", onAbort, { once: true });
+  if (callerSignal?.aborted || timeoutSig?.aborted) {
+    controller.abort();
+  }
+  const options: RequestInit = { ...fetchInit, credentials: !native && path.startsWith("/auth/") ? "include" : "omit" };
   try {
     if (native) {
       try {
-        return await tauriFetch(url, { ...options, signal });
+        return await tauriFetch(url, { ...options, signal: controller.signal });
       } catch (tauriErr) {
+        if (controller.signal.aborted) throw tauriErr;
         console.warn("[Kama API] tauriFetch failed, trying window.fetch:", url, tauriErr);
-        return await window.fetch(url, { ...options, signal });
+        return await window.fetch(url, { ...options, signal: controller.signal });
       }
     }
-    return await window.fetch(url, { ...options, signal });
+    return await window.fetch(url, { ...options, signal: controller.signal });
   } catch (err) {
     console.error("[Kama API] request failed:", url, err);
     const detail = err instanceof Error ? err.message : String(err);
     throw new ApiError(0, `Kama could not reach the server (${url}): ${detail}`);
+  } finally {
+    timeoutSig?.removeEventListener("abort", onAbort);
+    callerSignal?.removeEventListener("abort", onAbort);
   }
 }
 
@@ -123,10 +135,11 @@ export interface ApiRequestOptions {
   idempotencyKey?: string;
   skipAuth?: boolean;
   headers?: Record<string, string>;
+  signal?: AbortSignal;
 }
 
 async function request(path: string, options: ApiRequestOptions) {
-  const { method = "GET", body, idempotencyKey, skipAuth, headers } = options;
+  const { method = "GET", body, idempotencyKey, skipAuth, headers, signal } = options;
   const send = (token: string | null) => {
     const requestHeaders = { ...clientHeaders(), ...headers };
     if (body !== undefined && !(body instanceof FormData)) requestHeaders["Content-Type"] = "application/json";
@@ -135,12 +148,16 @@ async function request(path: string, options: ApiRequestOptions) {
     return transport(path, {
       method, headers: requestHeaders,
       body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
+      callerSignal: signal,
     });
   };
   const token = accessToken;
   let res = await send(token);
   if (res.status === 401 && !skipAuth && path !== "/auth/password") {
     const next = accessToken && accessToken !== token ? accessToken : await refreshAccessToken();
+    if (signal?.aborted) {
+      throw new ApiError(0, "Request cancelled.");
+    }
     if (next) res = await send(next);
     if (res.status === 401) window.dispatchEvent(new Event("kama:session-expired"));
   }

@@ -23,8 +23,9 @@ export type IncomePurpose =
   | "possible_return";
 
 export interface ObservationInput {
-  source_type: IncomeSourceType;
+  source_type: "bank_sms" | "gpay_notification";
   source_record_id: string;
+  supersedes_source_record_id?: string | null;
   direction: IncomeDirection;
   amount: number;
   currency: "INR";

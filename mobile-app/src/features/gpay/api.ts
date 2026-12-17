@@ -27,6 +27,15 @@ interface ClearTransactionsResponse {
   transactions: GpayTransaction[];
 }
 
+interface ClaimLegacyResponse {
+  claimedCount: number;
+  transactions: GpayTransaction[];
+}
+
+interface DiscardLegacyResponse {
+  discardedCount: number;
+}
+
 export async function getGpayAccessStatus(): Promise<GpayAccessStatus> {
   if (!isTauri()) {
     return "unsupported";
@@ -47,22 +56,52 @@ export async function openGpayNotificationAccessSettings(): Promise<boolean> {
   return response.opened;
 }
 
-export async function listGpayTransactions(): Promise<GpayTransaction[]> {
+export async function setGpayActiveAccount(owner: string | null): Promise<void> {
+  if (!isTauri()) return;
+  await invoke("set_gpay_active_account", { owner });
+}
+
+export async function listGpayTransactions(owner?: string | null): Promise<GpayTransaction[]> {
   if (!isTauri()) {
     return [];
   }
   const response = await invoke<ListTransactionsResponse>(
-    "list_gpay_transactions"
+    "list_gpay_transactions",
+    { owner: owner ?? null }
   );
   return response.transactions;
 }
 
-export async function clearGpayTransactions(): Promise<GpayTransaction[]> {
+export async function listLegacyGpayTransactions(): Promise<GpayTransaction[]> {
+  if (!isTauri()) {
+    return [];
+  }
+  const response = await invoke<ListTransactionsResponse>(
+    "list_legacy_gpay_transactions"
+  );
+  return response.transactions;
+}
+
+export async function claimLegacyGpayTransactions(owner: string): Promise<ClaimLegacyResponse> {
+  if (!isTauri()) {
+    return { claimedCount: 0, transactions: [] };
+  }
+  return invoke<ClaimLegacyResponse>("claim_legacy_gpay_transactions", { owner });
+}
+
+export async function discardLegacyGpayTransactions(): Promise<number> {
+  if (!isTauri()) return 0;
+  const res = await invoke<DiscardLegacyResponse>("discard_legacy_gpay_transactions");
+  return res.discardedCount;
+}
+
+export async function clearGpayTransactions(owner?: string | null): Promise<GpayTransaction[]> {
   if (!isTauri()) {
     return [];
   }
   const response = await invoke<ClearTransactionsResponse>(
-    "clear_gpay_transactions"
+    "clear_gpay_transactions",
+    { owner: owner ?? null }
   );
   return response.transactions;
 }

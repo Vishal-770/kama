@@ -12,14 +12,16 @@ from pydantic import BaseModel, Field, ValidationError
 from app.core.security import settings
 from app.services.assistant_context import GroundedContext
 
+from app.services.assistant.provider import (  # noqa: F401
+    call_gemini_generate_content,
+    run_gemini_tool_loop,
+)
+from app.services.assistant.validation import (  # noqa: F401
+    ProviderStructuredReply,
+    validate_gemini_reply,
+)
+
 RUPEE_AMOUNT_RE = re.compile(r"(?:₹|Rs\.?|INR)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)", re.IGNORECASE)
-
-
-class ProviderStructuredReply(BaseModel):
-    answer: str = Field(min_length=1, max_length=2000)
-    cited_fact_ids: list[str] = Field(default_factory=list, max_length=12)
-    mentioned_amounts_paise: list[int] = Field(default_factory=list, max_length=20)
-    clarification_question: str | None = Field(default=None, max_length=300)
 
 
 def _parse_rupees_to_paise(num_str: str) -> int | None:
