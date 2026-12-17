@@ -299,11 +299,11 @@ class FinancialSmsPlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolve(response)
     }
 
-    private fun mapPermissionState(state: PermissionState): String {
+    private fun mapPermissionState(state: PermissionState?): String {
         return when (state) {
             PermissionState.GRANTED -> "granted"
             PermissionState.DENIED -> "denied"
-            PermissionState.PROMPT, PermissionState.PROMPT_WITH_RATIONALE -> "prompt"
+            PermissionState.PROMPT, PermissionState.PROMPT_WITH_RATIONALE, null -> "prompt"
         }
     }
 
