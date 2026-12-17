@@ -49,21 +49,21 @@ export function Algo2Page() {
             <div className="grid gap-5 lg:grid-cols-2">
               <SectionCard title="Detected Round-Trip Cycle Graph">
                 {algo.samples.length === 0 ? (
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-6 text-center text-[13px] text-emerald-900">
+                  <div className="rounded-lg border border-primary/40 bg-accent/50 p-6 text-center text-sm text-accent-foreground">
                     No chronological A → B → C → A round-tripping cycles detected.
                   </div>
                 ) : (
-                  <svg viewBox="0 0 420 230" className="h-56 w-full rounded-lg bg-slate-950">
-                    <circle cx="210" cy="45" r="22" fill="#f43f5e" />
-                    <text x="210" y="49" textAnchor="middle" className="fill-white font-mono text-[10px] font-bold">Applicant</text>
-                    <circle cx="95" cy="180" r="22" fill="#f59e0b" />
-                    <text x="95" y="184" textAnchor="middle" className="fill-white font-mono text-[10px] font-bold">Node A</text>
-                    <circle cx="325" cy="180" r="22" fill="#ec4899" />
-                    <text x="325" y="184" textAnchor="middle" className="fill-white font-mono text-[10px] font-bold">Node B</text>
-                    <line x1="190" y1="62" x2="112" y2="160" stroke="#fb7185" strokeWidth="2.5" strokeDasharray="5 3" />
-                    <line x1="120" y1="180" x2="300" y2="180" stroke="#fb7185" strokeWidth="2.5" strokeDasharray="5 3" />
-                    <line x1="308" y1="160" x2="228" y2="62" stroke="#fb7185" strokeWidth="2.5" strokeDasharray="5 3" />
-                    <text x="210" y="205" textAnchor="middle" className="fill-rose-300 font-mono text-[10px]">
+                  <svg viewBox="0 0 420 230" className="h-56 w-full rounded-lg border border-border bg-muted/30">
+                    <circle cx="210" cy="45" r="22" fill="var(--destructive)" />
+                    <text x="210" y="49" textAnchor="middle" className="fill-destructive-foreground font-mono text-[10px] font-bold">Applicant</text>
+                    <circle cx="95" cy="180" r="22" fill="var(--chart-5)" />
+                    <text x="95" y="184" textAnchor="middle" className="fill-primary-foreground font-mono text-[10px] font-bold">Node A</text>
+                    <circle cx="325" cy="180" r="22" fill="var(--chart-3)" />
+                    <text x="325" y="184" textAnchor="middle" className="fill-primary-foreground font-mono text-[10px] font-bold">Node B</text>
+                    <line x1="190" y1="62" x2="112" y2="160" stroke="var(--destructive)" strokeWidth="2.5" strokeDasharray="5 3" />
+                    <line x1="120" y1="180" x2="300" y2="180" stroke="var(--destructive)" strokeWidth="2.5" strokeDasharray="5 3" />
+                    <line x1="308" y1="160" x2="228" y2="62" stroke="var(--destructive)" strokeWidth="2.5" strokeDasharray="5 3" />
+                    <text x="210" y="205" textAnchor="middle" className="fill-destructive font-mono text-[10px]">
                       {algo.samples[0].path.join(" → ")} ({algo.samples[0].delta_hours}h)
                     </text>
                   </svg>

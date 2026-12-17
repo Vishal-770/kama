@@ -47,6 +47,9 @@ def run_layer3_underwriting(
     bureau_enquiries: list[dict[str, Any]],
     layer1: dict[str, Any],
     layer2: dict[str, Any],
+    requested_amount_paise: int | None = None,
+    tenure_months: int = 12,
+    rate_bps: int = 1250,
 ) -> dict[str, Any]:
     """Run Algorithms 11-12 to compute Social Centrality, Calibrated PD, Max Safe EMI, and Loan Offers."""
     # --- Algorithm 11: Social & SHG Network Centrality (Oskarsdottir et al., 2019) ---
@@ -137,6 +140,45 @@ def run_layer3_underwriting(
     if decision == "REJECT":
         max_safe_emi = 0
 
+    # Reducing-balance PV formula for max eligible principal at requested tenure & rate
+    r_mo = (rate_bps / 10000.0) / 12.0
+    n_mo = max(1, tenure_months)
+    if max_safe_emi <= 0:
+        max_eligible_principal = 0
+    elif r_mo > 0:
+        max_eligible_principal = int(max_safe_emi * (((1 + r_mo) ** n_mo) - 1) / (r_mo * ((1 + r_mo) ** n_mo)))
+    else:
+        max_eligible_principal = max_safe_emi * n_mo
+
+    # Evaluate specific requested loan amount if provided
+    eval_principal = requested_amount_paise if (requested_amount_paise and requested_amount_paise > 0) else max_eligible_principal
+    if eval_principal > 0 and r_mo > 0:
+        eval_emi = int(round(eval_principal * r_mo * ((1 + r_mo) ** n_mo) / (((1 + r_mo) ** n_mo) - 1)))
+    elif eval_principal > 0:
+        eval_emi = int(round(eval_principal / n_mo))
+    else:
+        eval_emi = 0
+
+    post_loan_foir = round((total_obligations + eval_emi) / lean_floor, 3)
+    if decision == "REJECT":
+        req_verdict = "REJECT_HIGH_RISK"
+    elif eval_emi <= max_safe_emi and eval_principal > 0:
+        req_verdict = "APPROVED_WITHIN_LIMIT"
+    elif max_eligible_principal > 0:
+        req_verdict = "OVER_LEVERAGED_COUNTER_OFFER"
+    else:
+        req_verdict = "INELIGIBLE_LOW_SURPLUS"
+
+    requested_evaluation = {
+        "requested_amount_paise": eval_principal,
+        "tenure_months": n_mo,
+        "rate_bps": rate_bps,
+        "estimated_emi_paise": eval_emi,
+        "post_loan_foir_lean": post_loan_foir,
+        "max_eligible_principal_paise": max_eligible_principal,
+        "verdict": req_verdict,
+    }
+
     # Recommended Loan Products based on customer profile & safe EMI
     recommended_loans: list[dict[str, Any]] = []
     if decision != "REJECT" and max_safe_emi >= 150_000:
@@ -223,6 +265,7 @@ def run_layer3_underwriting(
         "scorecard_points": score,
         "calibrated_pd": calibrated_pd,
         "max_safe_emi_paise": max_safe_emi,
+        "requested_evaluation": requested_evaluation,
         "recommended_loans": recommended_loans,
         "reason_codes": reason_codes,
         "matched_schemes": matched_schemes,

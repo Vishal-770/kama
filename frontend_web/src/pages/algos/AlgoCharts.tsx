@@ -1,11 +1,36 @@
 import type { ReactNode } from "react";
 import { Sigma } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
 
 export interface DonutSlice {
   label: string;
   value: number;
   color: string;
 }
+
+const CHART_PALETTE = [
+  "var(--chart-1)",
+  "var(--chart-4)",
+  "var(--chart-3)",
+  "var(--chart-5)",
+  "var(--chart-2)",
+];
 
 export function DonutChart({
   title,
@@ -18,66 +43,61 @@ export function DonutChart({
   centerLabel?: string;
   centerValue?: string;
 }) {
-  const total = slices.reduce((s, x) => s + Math.max(0, x.value), 0) || 1;
-  const r = 52;
-  const c = 2 * Math.PI * r;
-  let offset = 0;
+  const chartData = slices.map((s, i) => ({
+    name: s.label,
+    value: Math.max(0.001, s.value),
+    fill: CHART_PALETTE[i % CHART_PALETTE.length],
+  }));
+
+  const chartConfig = Object.fromEntries(
+    slices.map((s, i) => [s.label, { label: s.label, color: CHART_PALETTE[i % CHART_PALETTE.length] }]),
+  ) satisfies ChartConfig;
+
+  const total = slices.reduce((acc, s) => acc + Math.max(0, s.value), 0) || 1;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
-      <h3 className="text-[13px] font-semibold text-slate-900">{title}</h3>
-      <div className="mt-4 flex flex-wrap items-center gap-6">
-        <svg viewBox="0 0 140 140" className="size-36 shrink-0">
-          <circle cx="70" cy="70" r={r} fill="none" stroke="#f1f5f9" strokeWidth="18" />
-          {slices.map((sl) => {
-            const pct = Math.max(0, sl.value) / total;
-            const dash = pct * c;
-            const curOffset = offset;
-            offset += dash;
-            if (dash <= 0.1) return null;
-            return (
-              <circle
-                key={sl.label}
-                cx="70"
-                cy="70"
-                r={r}
-                fill="none"
-                stroke={sl.color}
-                strokeWidth="18"
-                strokeDasharray={`${dash} ${c - dash}`}
-                strokeDashoffset={-curOffset}
-                transform="rotate(-90 70 70)"
-              />
-            );
-          })}
-          {centerValue && (
-            <text x="70" y="68" textAnchor="middle" className="fill-slate-950 font-mono text-[13px] font-bold">
-              {centerValue}
-            </text>
-          )}
-          {centerLabel && (
-            <text x="70" y="83" textAnchor="middle" className="fill-slate-500 text-[9px]">
-              {centerLabel}
-            </text>
-          )}
-        </svg>
-
-        <div className="min-w-[160px] flex-1 space-y-2 text-[12px]">
-          {slices.map((sl) => {
-            const pct = ((Math.max(0, sl.value) / total) * 100).toFixed(1);
-            return (
-              <div key={sl.label} className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2 text-slate-700">
-                  <span className="size-2.5 rounded-full" style={{ backgroundColor: sl.color }} />
-                  {sl.label}
-                </span>
-                <span className="font-mono font-semibold text-slate-900">{pct}%</span>
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-semibold">{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="grid items-center gap-4 sm:grid-cols-[190px_1fr]">
+          <div className="relative mx-auto h-[180px] w-[180px]">
+            <ChartContainer config={chartConfig} className="h-full w-full">
+              <PieChart>
+                <ChartTooltip content={<ChartTooltipContent hideLabel />} />
+                <Pie data={chartData} dataKey="value" nameKey="name" innerRadius={52} outerRadius={76} paddingAngle={2}>
+                  {chartData.map((entry) => (
+                    <Cell key={entry.name} fill={entry.fill} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ChartContainer>
+            {centerValue && (
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span className="font-mono text-xs font-bold text-foreground">{centerValue}</span>
+                {centerLabel && <span className="text-[10px] text-muted-foreground">{centerLabel}</span>}
               </div>
-            );
-          })}
+            )}
+          </div>
+
+          <div className="space-y-2 text-xs">
+            {slices.map((sl, i) => {
+              const pct = ((Math.max(0, sl.value) / total) * 100).toFixed(1);
+              return (
+                <div key={sl.label} className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <span className="size-2.5 rounded-full" style={{ backgroundColor: CHART_PALETTE[i % CHART_PALETTE.length] }} />
+                    {sl.label}
+                  </span>
+                  <span className="font-mono font-semibold text-foreground">{pct}%</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -90,30 +110,38 @@ export function HorizontalBarChart({
   items: { label: string; value: number; formatted: string; color?: string }[];
   maxOverride?: number;
 }) {
-  const maxVal = maxOverride ?? Math.max(...items.map((i) => Math.abs(i.value)), 1);
+  const chartData = items.map((item, i) => ({
+    label: item.label.length > 26 ? `${item.label.slice(0, 24)}…` : item.label,
+    value: Math.abs(item.value),
+    formatted: item.formatted,
+    fill: CHART_PALETTE[i % CHART_PALETTE.length],
+  }));
+
+  const chartConfig = {
+    value: { label: "Value", color: "var(--chart-1)" },
+  } satisfies ChartConfig;
+
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
-      <h3 className="text-[13px] font-semibold text-slate-900">{title}</h3>
-      <div className="mt-4 space-y-3">
-        {items.map((item) => {
-          const pct = Math.min(100, Math.round((Math.abs(item.value) / Math.max(maxVal, 1e-6)) * 100));
-          return (
-            <div key={item.label}>
-              <div className="mb-1 flex items-center justify-between text-[12px]">
-                <span className="text-slate-700">{item.label}</span>
-                <span className="font-mono font-semibold text-slate-950">{item.formatted}</span>
-              </div>
-              <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className="h-full rounded-full transition-all"
-                  style={{ width: `${pct}%`, backgroundColor: item.color ?? "#0f2942" }}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-semibold">{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ChartContainer config={chartConfig} className="h-[230px] w-full">
+          <BarChart data={chartData} layout="vertical" margin={{ left: 10, right: 20 }}>
+            <CartesianGrid horizontal={false} strokeDasharray="3 3" />
+            <XAxis type="number" domain={maxOverride ? [0, maxOverride] : ["auto", "auto"]} hide />
+            <YAxis dataKey="label" type="category" width={150} tick={{ fontSize: 11 }} />
+            <ChartTooltip content={<ChartTooltipContent />} />
+            <Bar dataKey="value" radius={[0, 6, 6, 0]}>
+              {chartData.map((entry, idx) => (
+                <Cell key={idx} fill={entry.fill} />
+              ))}
+            </Bar>
+          </BarChart>
+        </ChartContainer>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -127,29 +155,31 @@ export function StepMathCard({
   steps?: { label: string; value: string }[];
 }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#0b1120] p-5 text-slate-100">
-      <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-emerald-400">
-        <Sigma size={14} /> Mathematical Formula &amp; Live Applicant Substitution
-      </div>
-      <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/70 p-3">
-        <div className="font-mono text-[10px] uppercase text-slate-400">General Equation</div>
-        <pre className="mt-1 overflow-x-auto font-mono text-[13px] text-white">{generalFormula}</pre>
-      </div>
-      <div className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-950/20 p-3">
-        <div className="font-mono text-[10px] uppercase text-emerald-400">Live Applicant Values Plugged In</div>
-        <pre className="mt-1 overflow-x-auto font-mono text-[13px] text-emerald-200">{substitutedFormula}</pre>
-      </div>
-      {steps && steps.length > 0 && (
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map((st) => (
-            <div key={st.label} className="rounded border border-slate-800 bg-slate-900/60 px-3 py-2">
-              <div className="text-[10px] text-slate-400">{st.label}</div>
-              <div className="font-mono text-[12px] font-semibold text-white">{st.value}</div>
-            </div>
-          ))}
+    <Card className="border-border bg-card text-card-foreground">
+      <CardContent className="p-5">
+        <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-accent-foreground">
+          <Sigma className="size-3.5" /> Mathematical Formula &amp; Live Applicant Substitution
         </div>
-      )}
-    </div>
+        <div className="mt-3 rounded-lg border border-border bg-muted/50 p-3">
+          <div className="font-mono text-[10px] uppercase text-muted-foreground">General Equation</div>
+          <pre className="mt-1 overflow-x-auto font-mono text-xs text-foreground">{generalFormula}</pre>
+        </div>
+        <div className="mt-3 rounded-lg border border-primary/40 bg-accent/60 p-3">
+          <div className="font-mono text-[10px] uppercase text-accent-foreground">Live Applicant Values Plugged In</div>
+          <pre className="mt-1 overflow-x-auto font-mono text-xs font-semibold text-foreground">{substitutedFormula}</pre>
+        </div>
+        {steps && steps.length > 0 && (
+          <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map((st) => (
+              <div key={st.label} className="rounded-md border border-border bg-muted/30 px-3 py-2">
+                <div className="text-[10px] text-muted-foreground">{st.label}</div>
+                <div className="font-mono text-xs font-semibold text-foreground">{st.value}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -164,25 +194,29 @@ export function MetricTile({
 }) {
   const toneCls =
     tone === "good"
-      ? "border-emerald-200 bg-emerald-50/70 text-emerald-950"
+      ? "border-primary/40 bg-accent/60 text-accent-foreground"
       : tone === "bad"
-      ? "border-rose-200 bg-rose-50/70 text-rose-950"
+      ? "border-destructive/50 bg-destructive/10 text-destructive"
       : tone === "warn"
-      ? "border-amber-200 bg-amber-50/70 text-amber-950"
-      : "border-slate-200 bg-slate-50 text-slate-950";
+      ? "border-ring/50 bg-muted text-foreground"
+      : "";
   return (
-    <div className={`rounded-lg border p-3.5 ${toneCls}`}>
-      <div className="text-[11px] opacity-75">{label}</div>
-      <div className="mt-1 font-mono text-[15px] font-bold">{value}</div>
-    </div>
+    <Card className={toneCls}>
+      <CardContent className="p-3.5">
+        <div className="text-[11px] text-muted-foreground">{label}</div>
+        <div className="mt-1 font-mono text-sm font-bold">{value}</div>
+      </CardContent>
+    </Card>
   );
 }
 
 export function SectionCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
-      <h3 className="text-[14px] font-semibold text-slate-900">{title}</h3>
-      <div className="mt-3">{children}</div>
-    </div>
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-semibold">{title}</CardTitle>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
   );
 }

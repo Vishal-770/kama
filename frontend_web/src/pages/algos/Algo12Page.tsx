@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { Area, AreaChart, CartesianGrid, ReferenceDot, XAxis, YAxis } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { adminService, formatInr, type AssessmentResponse } from "../../services/adminService";
 import { HorizontalBarChart, MetricTile, SectionCard, StepMathCard } from "./AlgoCharts";
 import { AlgoPageShell } from "./AlgoPageShell";
@@ -64,33 +66,30 @@ export function Algo12Page() {
                 ]}
               />
 
-              <SectionCard title="Isotonic PD Calibration Curve (Score → Default Probability)">
-                <svg viewBox="0 0 420 200" className="h-48 w-full rounded-lg bg-slate-950 p-2">
-                  <polyline
-                    fill="none"
-                    stroke="#38bdf8"
-                    strokeWidth="2.5"
-                    points="30,25 120,62 195,112 250,145 305,165 355,176 395,180"
-                  />
-                  {/* Current applicant marker */}
-                  <circle
-                    cx={30 + (algo.scorecard_points / 100) * 365}
-                    cy={182 - algo.calibrated_pd * 185}
-                    r="6"
-                    fill="#10b981"
-                    stroke="#ffffff"
-                    strokeWidth="2"
-                  />
-                  <text x="30" y="194" className="fill-slate-400 font-mono text-[9px]">Score 0 (PD 85%)</text>
-                  <text x="315" y="194" className="fill-slate-400 font-mono text-[9px]">Score 100 (PD 0.8%)</text>
-                  <text
-                    x={Math.min(310, Math.max(45, 30 + (algo.scorecard_points / 100) * 365))}
-                    y={Math.max(25, 168 - algo.calibrated_pd * 185)}
-                    className="fill-emerald-300 font-mono text-[10px] font-bold"
+              <SectionCard title="Isotonic PD Calibration Curve (Score → Default Probability %)">
+                <ChartContainer
+                  config={{ pd: { label: "Calibrated PD (%)", color: "var(--chart-4)" } } satisfies ChartConfig}
+                  className="h-[230px] w-full"
+                >
+                  <AreaChart
+                    data={[
+                      { score: 0, pd: 85.0 },
+                      { score: 25, pd: 62.0 },
+                      { score: 45, pd: 34.0 },
+                      { score: 60, pd: 16.0 },
+                      { score: 75, pd: 6.5 },
+                      { score: 88, pd: 2.2 },
+                      { score: 100, pd: 0.8 },
+                    ]}
                   >
-                    You: {algo.scorecard_points}pts → {pdPct}%
-                  </text>
-                </svg>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="score" tick={{ fontSize: 11 }} />
+                    <YAxis tick={{ fontSize: 11 }} unit="%" />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <Area type="monotone" dataKey="pd" stroke="var(--chart-4)" fill="var(--chart-4)" fillOpacity={0.25} strokeWidth={2.5} />
+                    <ReferenceDot x={algo.scorecard_points} y={Number(pdPct)} r={6} fill="var(--primary)" stroke="var(--foreground)" />
+                  </AreaChart>
+                </ChartContainer>
               </SectionCard>
             </div>
           </>

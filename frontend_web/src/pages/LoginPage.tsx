@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { KamaMark } from "../components/KamaMark";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { useAuth } from "../context/AuthContext";
 import type { UserRole } from "../types/auth";
 
@@ -34,11 +35,6 @@ const pillars = [
     title: "Consent-First Governance",
     description: "DPDP-aligned institutional access controls.",
   },
-];
-
-const roleOptions: { value: UserRole; label: string }[] = [
-  { value: "PLATFORM_ADMIN", label: "Platform Administrator" },
-  { value: "INSTITUTIONAL_REVIEWER", label: "Institutional Reviewer" },
 ];
 
 export function LoginPage() {
@@ -88,15 +84,6 @@ export function LoginPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }
-
-  function fillSandboxCredentials() {
-    setEmail("admin@kama.in");
-    setPassword("Admin@1234");
-    setRole("PLATFORM_ADMIN");
-    setEmailError("");
-    setPasswordError("");
-    setErrorMessage("");
   }
 
   function fillManagerCredentials() {
@@ -158,8 +145,11 @@ export function LoginPage() {
         </footer>
       </aside>
 
-      <section className="flex min-h-[620px] items-center justify-center px-5 py-12 sm:px-10 lg:min-h-dvh lg:px-[clamp(2.5rem,7vw,8rem)]">
+      <section className="flex min-h-[620px] items-center justify-center bg-background px-5 py-12 text-foreground sm:px-10 lg:min-h-dvh lg:px-[clamp(2.5rem,7vw,8rem)]">
         <div className="w-full max-w-[440px]">
+          <div className="mb-4 flex justify-end">
+            <ThemeToggle />
+          </div>
           <div className="mb-8 lg:hidden">
             <KamaMark />
           </div>
@@ -176,7 +166,7 @@ export function LoginPage() {
             </p>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-7">
+          <div className="rounded-lg border border-border bg-card p-5 text-card-foreground shadow-sm sm:p-7">
             <form onSubmit={handleSubmit} noValidate>
               {errorMessage && (
                 <div
@@ -296,29 +286,6 @@ export function LoginPage() {
                     </p>
                   )}
                 </div>
-
-                <fieldset>
-                  <legend className="mb-2 block text-[12px] font-medium text-slate-800">
-                    Access role
-                  </legend>
-                  <div className="grid grid-cols-2 rounded-md border border-slate-200 bg-slate-50 p-1">
-                    {roleOptions.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        aria-pressed={role === option.value}
-                        onClick={() => setRole(option.value)}
-                        className={`min-h-10 rounded-[5px] px-2 text-[11px] font-medium leading-4 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-slate-700 ${
-                          role === option.value
-                            ? "border border-slate-200 bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
-                            : "border border-transparent text-slate-500 hover:text-slate-800"
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
               </div>
 
               <button
@@ -348,24 +315,14 @@ export function LoginPage() {
                 <span className="size-1.5 rounded-full bg-emerald-600" />
                 Sandbox access utility
               </div>
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={fillManagerCredentials}
-                  className="flex min-h-9 w-full items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50/50 px-3 text-left text-[11px] font-medium text-emerald-800 transition hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-                >
-                  <span>Fill Bank Manager (manager@kama.bank)</span>
-                  <Check size={15} strokeWidth={1.8} />
-                </button>
-                <button
-                  type="button"
-                  onClick={fillSandboxCredentials}
-                  className="flex min-h-9 w-full items-center justify-between gap-3 rounded-md border border-slate-200 px-3 text-left text-[11px] font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
-                >
-                  <span>Fill Platform Admin (admin@kama.in)</span>
-                  <Check size={15} strokeWidth={1.8} />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={fillManagerCredentials}
+                className="flex min-h-9 w-full items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50/50 px-3 text-left text-[11px] font-medium text-emerald-800 transition hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+              >
+                <span>Fill Bank Manager Credentials (manager@kama.bank)</span>
+                <Check size={15} strokeWidth={1.8} />
+              </button>
             </div>
           </div>
 

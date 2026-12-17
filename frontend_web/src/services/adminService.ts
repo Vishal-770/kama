@@ -230,6 +230,15 @@ export interface AssessmentResponse {
     scorecard_points: number;
     calibrated_pd: number;
     max_safe_emi_paise: number;
+    requested_evaluation: {
+      requested_amount_paise: number;
+      tenure_months: number;
+      rate_bps: number;
+      estimated_emi_paise: number;
+      post_loan_foir_lean: number;
+      max_eligible_principal_paise: number;
+      verdict: string;
+    };
     recommended_loans: {
       loan_type: string;
       title: string;
@@ -306,8 +315,18 @@ export const adminService = {
     const qs = status ? `?status=${encodeURIComponent(status)}` : "";
     return adminFetch<LoanRequestNotificationItem[]>(`/admin/loan-requests${qs}`);
   },
-  getAssessment(personId: string): Promise<AssessmentResponse> {
-    return adminFetch<AssessmentResponse>(`/admin/customers/${personId}/assessment`);
+  getAssessment(
+    personId: string,
+    opts?: { requested_amount_paise?: number; tenure_months?: number; rate_bps?: number },
+  ): Promise<AssessmentResponse> {
+    const params = new URLSearchParams();
+    if (opts?.requested_amount_paise && opts.requested_amount_paise > 0) {
+      params.set("requested_amount_paise", String(opts.requested_amount_paise));
+    }
+    if (opts?.tenure_months) params.set("tenure_months", String(opts.tenure_months));
+    if (opts?.rate_bps) params.set("rate_bps", String(opts.rate_bps));
+    const qs = params.toString() ? `?${params.toString()}` : "";
+    return adminFetch<AssessmentResponse>(`/admin/customers/${personId}/assessment${qs}`);
   },
   submitLoanDecision(
     personId: string,

@@ -59,18 +59,18 @@ export function Algo11Page() {
               />
 
               <SectionCard title="Social & Peer Anchor Graph">
-                <svg viewBox="0 0 420 200" className="h-48 w-full rounded-lg bg-slate-950">
-                  <circle cx="210" cy="100" r="24" fill="#10b981" />
-                  <text x="210" y="104" textAnchor="middle" className="fill-white font-mono text-[10px] font-bold">Applicant</text>
-                  <circle cx="80" cy="60" r="18" fill={algo.active_shg_memberships > 0 ? "#14b8a6" : "#334155"} />
-                  <text x="80" y="64" textAnchor="middle" className="fill-white text-[9px]">{algo.active_shg_memberships} SHG</text>
-                  <line x1="98" y1="68" x2="188" y2="92" stroke="#2dd4bf" strokeWidth="2" />
-                  <circle cx="80" cy="145" r="18" fill={algo.accepted_person_links > 0 ? "#3b82f6" : "#334155"} />
-                  <text x="80" y="149" textAnchor="middle" className="fill-white text-[9px]">{algo.accepted_person_links} Peers</text>
-                  <line x1="98" y1="136" x2="188" y2="108" stroke="#60a5fa" strokeWidth="2" />
-                  <circle cx="340" cy="100" r="20" fill="#6366f1" />
-                  <text x="340" y="104" textAnchor="middle" className="fill-white text-[9px]">{algo.unique_counterparties} CPs</text>
-                  <line x1="234" y1="100" x2="320" y2="100" stroke="#818cf8" strokeWidth="2" />
+                <svg viewBox="0 0 420 200" className="h-48 w-full rounded-lg border border-border bg-muted/30">
+                  <circle cx="210" cy="100" r="24" fill="var(--primary)" />
+                  <text x="210" y="104" textAnchor="middle" className="fill-primary-foreground font-mono text-[10px] font-bold">Applicant</text>
+                  <circle cx="80" cy="60" r="18" fill={algo.active_shg_memberships > 0 ? "var(--chart-1)" : "var(--muted)"} />
+                  <text x="80" y="64" textAnchor="middle" className="fill-foreground text-[9px]">{algo.active_shg_memberships} SHG</text>
+                  <line x1="98" y1="68" x2="188" y2="92" stroke="var(--chart-1)" strokeWidth="2" />
+                  <circle cx="80" cy="145" r="18" fill={algo.accepted_person_links > 0 ? "var(--chart-4)" : "var(--muted)"} />
+                  <text x="80" y="149" textAnchor="middle" className="fill-foreground text-[9px]">{algo.accepted_person_links} Peers</text>
+                  <line x1="98" y1="136" x2="188" y2="108" stroke="var(--chart-4)" strokeWidth="2" />
+                  <circle cx="340" cy="100" r="20" fill="var(--chart-5)" />
+                  <text x="340" y="104" textAnchor="middle" className="fill-foreground text-[9px]">{algo.unique_counterparties} CPs</text>
+                  <line x1="234" y1="100" x2="320" y2="100" stroke="var(--chart-5)" strokeWidth="2" />
                 </svg>
               </SectionCard>
             </div>

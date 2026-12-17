@@ -75,23 +75,23 @@ export function Algo1Page() {
             </div>
 
             <SectionCard title="Multipartite FlowScope Graph (Sources → Applicant → Destinations)">
-              <svg viewBox="0 0 700 180" className="h-44 w-full rounded-lg bg-slate-950 p-2">
-                <circle cx="110" cy="90" r="24" fill="#10b981" />
-                <text x="110" y="94" textAnchor="middle" className="fill-white text-[11px] font-semibold">
+              <svg viewBox="0 0 700 180" className="h-44 w-full rounded-lg border border-border bg-muted/30 p-2">
+                <circle cx="110" cy="90" r="24" fill="var(--chart-1)" />
+                <text x="110" y="94" textAnchor="middle" className="fill-primary-foreground text-[11px] font-semibold">
                   {algo.inflow_counterparties} Sources
                 </text>
-                <line x1="138" y1="90" x2="315" y2="90" stroke="#34d399" strokeWidth="3" />
-                <circle cx="350" cy="90" r="30" fill={algo.score >= 0.4 ? "#f43f5e" : "#3b82f6"} />
-                <text x="350" y="94" textAnchor="middle" className="fill-white text-[11px] font-bold">
+                <line x1="138" y1="90" x2="315" y2="90" stroke="var(--chart-1)" strokeWidth="3" />
+                <circle cx="350" cy="90" r="30" fill={algo.score >= 0.4 ? "var(--destructive)" : "var(--chart-4)"} />
+                <text x="350" y="94" textAnchor="middle" className="fill-primary-foreground text-[11px] font-bold">
                   Applicant
                 </text>
-                <line x1="384" y1="90" x2="562" y2="90" stroke={algo.score >= 0.4 ? "#f43f5e" : "#60a5fa"} strokeWidth="3" strokeDasharray={algo.score >= 0.4 ? "6 4" : undefined} />
-                <circle cx="590" cy="90" r="24" fill="#6366f1" />
-                <text x="590" y="94" textAnchor="middle" className="fill-white text-[11px] font-semibold">
+                <line x1="384" y1="90" x2="562" y2="90" stroke={algo.score >= 0.4 ? "var(--destructive)" : "var(--chart-4)"} strokeWidth="3" strokeDasharray={algo.score >= 0.4 ? "6 4" : undefined} />
+                <circle cx="590" cy="90" r="24" fill="var(--chart-5)" />
+                <text x="590" y="94" textAnchor="middle" className="fill-primary-foreground text-[11px] font-semibold">
                   {algo.outflow_counterparties} Sinks
                 </text>
-                <text x="225" y="76" textAnchor="middle" className="fill-emerald-300 font-mono text-[10px]">Inflows</text>
-                <text x="475" y="76" textAnchor="middle" className="fill-rose-300 font-mono text-[10px]">
+                <text x="225" y="76" textAnchor="middle" className="fill-foreground font-mono text-[10px]">Inflows</text>
+                <text x="475" y="76" textAnchor="middle" className="fill-destructive font-mono text-[10px]">
                   Ratio: {(algo.overall_outflow_inflow_ratio * 100).toFixed(1)}%
                 </text>
               </svg>

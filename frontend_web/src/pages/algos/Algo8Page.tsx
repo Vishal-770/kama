@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { Bar, BarChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { adminService, formatInr, type AssessmentResponse } from "../../services/adminService";
 import { HorizontalBarChart, MetricTile, SectionCard, StepMathCard } from "./AlgoCharts";
 import { AlgoPageShell } from "./AlgoPageShell";
@@ -62,21 +64,26 @@ export function Algo8Page() {
                 ]}
               />
 
-              <SectionCard title="Monthly Income Series vs CQR Band">
-                <div className="space-y-2.5">
-                  {series.map((m) => (
-                    <div key={m.month} className="flex items-center gap-3 text-[12px]">
-                      <span className="w-16 font-mono text-slate-500">{m.month}</span>
-                      <div className="relative h-5 flex-1 overflow-hidden rounded bg-slate-100">
-                        <div
-                          className="h-full rounded bg-[#0f2942]"
-                          style={{ width: `${Math.round((m.purified_paise / maxVal) * 100)}%` }}
-                        />
-                      </div>
-                      <span className="w-24 text-right font-mono font-medium">{formatInr(m.purified_paise)}</span>
-                    </div>
-                  ))}
-                </div>
+              <SectionCard title="Monthly Income Series vs CQR Band (Recharts)">
+                <ChartContainer
+                  config={{ income: { label: "Purified Income (₹)", color: "var(--chart-1)" } } satisfies ChartConfig}
+                  className="h-[230px] w-full"
+                >
+                  <BarChart
+                    data={series.map((m) => ({
+                      month: m.month,
+                      income: Math.round(m.purified_paise / 100),
+                    }))}
+                  >
+                    <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                    <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                    <YAxis tick={{ fontSize: 11 }} />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <ReferenceLine y={Math.round(algo.conformal_band_paise[0] / 100)} stroke="var(--chart-5)" strokeDasharray="4 4" />
+                    <ReferenceLine y={Math.round(algo.conformal_band_paise[1] / 100)} stroke="var(--chart-2)" strokeDasharray="4 4" />
+                    <Bar dataKey="income" fill="var(--chart-1)" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ChartContainer>
               </SectionCard>
             </div>
           </>

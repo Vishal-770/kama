@@ -34,7 +34,14 @@ from app.models import (
 )
 
 
-async def assess_person(db: AsyncSession, person_id: str) -> dict[str, Any] | None:
+async def assess_person(
+    db: AsyncSession,
+    person_id: str,
+    *,
+    requested_amount_paise: int | None = None,
+    tenure_months: int = 12,
+    rate_bps: int = 1250,
+) -> dict[str, Any] | None:
     """Load all multi-rail evidence for `person_id` and run the 12-algorithm pipeline."""
     person = await db.get(Person, person_id)
     if not person:
@@ -361,6 +368,9 @@ async def assess_person(db: AsyncSession, person_id: str) -> dict[str, Any] | No
         bureau_enquiries=[{"id": be.id} for be in bureau_enquiries],
         layer1=layer1,
         layer2=layer2,
+        requested_amount_paise=requested_amount_paise,
+        tenure_months=tenure_months,
+        rate_bps=rate_bps,
     )
 
     # Build dynamic Obsidian-style knowledge & transaction graph
@@ -420,8 +430,8 @@ async def assess_person(db: AsyncSession, person_id: str) -> dict[str, Any] | No
         cp_agg[key] = cp_agg.get(key, 0) + abs(e["amount"])
 
     suspect_vpas = set(layer1["algo_3_neighborhood_gcn"]["suspect_neighbor_vpas"])
-    top_flows = sorted(cp_agg.items(), key=lambda x: x[1], reverse=True)[:10]
-    for (acc_nid, cp_label, direction), total_paise in top_flows:
+    # Include ALL counterparties (no top-10 truncation) AND every individual transaction node
+    for (acc_nid, cp_label, direction), total_paise in cp_agg.items():
         cp_nid = f"cp:{cp_label}"
         is_sus = cp_label in suspect_vpas
         _add_node(cp_nid, cp_label, "counterparty", "Suspect Ring Node" if is_sus else "Counterparty", "high" if is_sus else "normal")
@@ -436,8 +446,47 @@ async def assess_person(db: AsyncSession, person_id: str) -> dict[str, Any] | No
             "is_fraud": is_sus,
         })
 
+    for e in entry_dicts:
+        tid = f"txn:{e['id']}"
+        acc_nid = f"acc:{e['account_id']}"
+        cp_label = e.get("counterparty_vpa") or e.get("counterparty_id") or e.get("channel")
+        is_txn_fraud = (
+            e["id"] in fraud_txn_ids
+            or (cp_label in suspect_vpas)
+            or (e["channel"] == "CASH_DEP_CDM" and e["amount"] >= 1_000_000)
+        )
+        amt_str = f"{'+' if e['amount'] >= 0 else '-'}₹{abs(e['amount']) // 100:,}"
+        _add_node(
+            tid,
+            f"{e['channel']} {amt_str}",
+            "transaction",
+            f"{e['created_at'].strftime('%d %b')} · {e['status']}",
+            "high" if is_txn_fraud else "normal",
+        )
+        edges.append({
+            "id": f"et:{acc_nid}:{tid}",
+            "source": acc_nid if e["amount"] < 0 else tid,
+            "target": tid if e["amount"] < 0 else acc_nid,
+            "label": amt_str,
+            "amount_paise": abs(e["amount"]),
+            "kind": "txn",
+            "is_fraud": is_txn_fraud,
+        })
+        if cp_label and e.get("source_tag") != "own_money":
+            cp_nid = f"cp:{cp_label}"
+            _add_node(cp_nid, str(cp_label), "counterparty", "Counterparty", "high" if cp_label in suspect_vpas else "normal")
+            edges.append({
+                "id": f"ecp:{tid}:{cp_nid}",
+                "source": cp_nid if e["amount"] > 0 else tid,
+                "target": tid if e["amount"] > 0 else cp_nid,
+                "label": e["channel"],
+                "amount_paise": abs(e["amount"]),
+                "kind": "txn_cp",
+                "is_fraud": is_txn_fraud,
+            })
+
     # Add cycle edges explicitly for ring visualization
-    for idx, cyc in enumerate(layer1["algo_2_temporal_cycles"]["samples"][:3]):
+    for idx, cyc in enumerate(layer1["algo_2_temporal_cycles"]["samples"]):
         path = cyc["path"]
         for i in range(len(path) - 1):
             u_vpa, v_vpa = path[i], path[i + 1]

@@ -1,7 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Cpu, ShieldAlert } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { KamaMark } from "../../components/KamaMark";
+import { ThemeToggle } from "../../components/ThemeToggle";
 import { adminService, type AssessmentResponse } from "../../services/adminService";
 
 export const ALGO_NAV = [
@@ -54,46 +58,24 @@ export function AlgoPageShell({
       .finally(() => setLoading(false));
   }, [personId, algoId]);
 
-  const badgeCls =
-    scoreTone === "good"
-      ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-      : scoreTone === "bad"
-      ? "border-rose-300 bg-rose-50 text-rose-900"
-      : scoreTone === "warn"
-      ? "border-amber-300 bg-amber-50 text-amber-900"
-      : "border-slate-300 bg-slate-100 text-slate-900";
-
   return (
-    <main className="min-h-dvh bg-slate-50 pb-16">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
+    <main className="min-h-dvh bg-background pb-16 text-foreground">
+      <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex min-h-[68px] max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => navigate(`/admin/customers/${personId}`)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-3 py-1.5 text-[12px] font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <ArrowLeft size={14} /> Customer Overview
-            </button>
+            <Button variant="outline" size="sm" onClick={() => navigate(`/admin/customers/${personId}`)}>
+              <ArrowLeft className="mr-1.5 size-3.5" /> Customer Overview
+            </Button>
             <KamaMark />
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={algoId <= 1}
-              onClick={() => navigate(`/admin/customers/${personId}/algos/${algoId - 1}`)}
-              className="rounded border border-slate-200 px-2.5 py-1 text-[12px] text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
+            <ThemeToggle />
+            <Button variant="outline" size="sm" disabled={algoId <= 1} onClick={() => navigate(`/admin/customers/${personId}/algos/${algoId - 1}`)}>
               ← Algo #{algoId - 1}
-            </button>
-            <button
-              type="button"
-              disabled={algoId >= 12}
-              onClick={() => navigate(`/admin/customers/${personId}/algos/${algoId + 1}`)}
-              className="inline-flex items-center gap-1 rounded border border-slate-200 px-2.5 py-1 text-[12px] text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
-              Algo #{algoId + 1} <ArrowRight size={13} />
-            </button>
+            </Button>
+            <Button variant="outline" size="sm" disabled={algoId >= 12} onClick={() => navigate(`/admin/customers/${personId}/algos/${algoId + 1}`)}>
+              Algo #{algoId + 1} <ArrowRight className="ml-1 size-3.5" />
+            </Button>
           </div>
         </div>
       </header>
@@ -101,63 +83,66 @@ export function AlgoPageShell({
       <section className="mx-auto max-w-6xl px-5 pt-6 sm:px-8">
         <div className="mb-5 flex flex-wrap gap-1.5">
           {ALGO_NAV.map((a) => (
-            <button
+            <Button
               key={a.id}
-              type="button"
+              size="sm"
+              variant={a.id === algoId ? "default" : "outline"}
               onClick={() => navigate(`/admin/customers/${personId}/algos/${a.id}`)}
-              className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-medium transition ${
-                a.id === algoId
-                  ? "bg-[#0f2942] text-white"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-              }`}
+              className="h-8 font-mono text-[11px]"
             >
               #{a.id} {a.short}
-            </button>
+            </Button>
           ))}
         </div>
 
         {loading || !data ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-slate-500">
-            Computing Algorithm #{algoId} metrics for applicant...
-          </div>
+          <Card>
+            <CardContent className="p-12 text-center text-muted-foreground">
+              Computing Algorithm #{algoId} metrics for applicant...
+            </CardContent>
+          </Card>
         ) : (
           <div className="space-y-6">
-            <div className="rounded-xl border border-slate-200 bg-white p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-emerald-700">
-                    {layerLabel} · {paper}
-                  </span>
-                  <h1 className="mt-1 text-2xl font-semibold text-slate-950">
-                    Algorithm #{algoId}: {title}
-                  </h1>
-                  <p className="mt-1 text-[12px] text-slate-500">
-                    Applicant: <strong className="text-slate-800">{data.person.full_name}</strong> (@
-                    {data.person.user_id}) · Overall Decision:{" "}
-                    <strong className="text-slate-900">{data.layer3_underwriting.decision}</strong>
-                  </p>
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <span className="font-mono text-[11px] uppercase tracking-widest text-accent-foreground">
+                      {layerLabel} · {paper}
+                    </span>
+                    <h1 className="mt-1 text-2xl font-semibold">
+                      Algorithm #{algoId}: {title}
+                    </h1>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Applicant: <strong className="text-foreground">{data.person.full_name}</strong> (@
+                      {data.person.user_id}) · Overall Decision:{" "}
+                      <strong className="text-foreground">{data.layer3_underwriting.decision}</strong>
+                    </p>
+                  </div>
+                  <Badge
+                    variant={scoreTone === "bad" ? "destructive" : scoreTone === "good" ? "default" : "secondary"}
+                    className="px-4 py-2 font-mono text-sm font-bold"
+                  >
+                    {scoreLabel}
+                  </Badge>
                 </div>
-                <div className={`rounded-lg border px-4 py-2 text-right ${badgeCls}`}>
-                  <div className="font-mono text-[10px] uppercase">Algorithm Output</div>
-                  <div className="font-mono text-lg font-bold">{scoreLabel}</div>
-                </div>
-              </div>
 
-              <div className="mt-5 grid gap-4 md:grid-cols-2">
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-[13px]">
-                  <div className="flex items-center gap-1.5 font-semibold text-slate-900">
-                    <Cpu size={15} className="text-[#0f2942]" /> Why We Need This Algorithm
+                <div className="mt-5 grid gap-4 md:grid-cols-2">
+                  <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm">
+                    <div className="flex items-center gap-1.5 font-semibold">
+                      <Cpu className="size-4 text-primary" /> Why We Need This Algorithm
+                    </div>
+                    <p className="mt-1.5 leading-relaxed text-muted-foreground">{why}</p>
                   </div>
-                  <p className="mt-1.5 leading-relaxed text-slate-600">{why}</p>
-                </div>
-                <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-4 text-[13px]">
-                  <div className="flex items-center gap-1.5 font-semibold text-amber-950">
-                    <ShieldAlert size={15} className="text-amber-700" /> Real-Life Danger Prevented
+                  <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm">
+                    <div className="flex items-center gap-1.5 font-semibold text-destructive">
+                      <ShieldAlert className="size-4" /> Real-Life Danger Prevented
+                    </div>
+                    <p className="mt-1.5 leading-relaxed text-muted-foreground">{realLifeDanger}</p>
                   </div>
-                  <p className="mt-1.5 leading-relaxed text-amber-900">{realLifeDanger}</p>
                 </div>
-              </div>
-            </div>
+              </CardContent>
+            </Card>
 
             {children(data)}
           </div>

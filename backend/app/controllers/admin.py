@@ -212,10 +212,19 @@ async def list_loan_requests(
 @router.get("/customers/{person_id}/assessment", response_model=AssessmentResponse)
 async def get_customer_assessment(
     person_id: str,
+    requested_amount_paise: int | None = None,
+    tenure_months: int = 12,
+    rate_bps: int = 1250,
     _admin: dict[str, Any] = Depends(require_bank_manager),
     db: AsyncSession = Depends(get_session),
 ) -> AssessmentResponse:
-    result = await assess_person(db, person_id)
+    result = await assess_person(
+        db,
+        person_id,
+        requested_amount_paise=requested_amount_paise,
+        tenure_months=tenure_months,
+        rate_bps=rate_bps,
+    )
     if not result:
         raise HTTPException(status_code=404, detail="Customer person record not found")
     return AssessmentResponse(**result)
