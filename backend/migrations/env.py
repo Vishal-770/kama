@@ -11,12 +11,20 @@ from app.database.session import engine
 fileConfig(context.config.config_file_name)
 
 
+def include_name(name, type_, parent_names):
+    if type_ == "schema":
+        return name in (None, "public", "truth")
+    return True
+
+
 def migrate(connection: Connection | None = None) -> None:
     context.configure(
         connection=connection,
         url=engine.url,
         target_metadata=Base.metadata,
         compare_server_default=True,
+        include_schemas=True,
+        include_name=include_name,
         literal_binds=context.is_offline_mode(),
     )
     with context.begin_transaction():
