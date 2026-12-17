@@ -612,6 +612,43 @@ async def seed_good_profile(db, pw_hash: str) -> dict:
                 )
                 tx_count += 1
 
+    # Level-2 Rich Ecosystem Expansion (last 60 days): ~150 legitimate B2B + payroll household txns
+    sup_l2_vpas = [
+        ("itc_agri@okhdfc", "ITC Agri Wholesale", "5411"),
+        ("adani_wilmar@okicici", "Adani Wilmar Distributors", "5411"),
+        ("cold_storage@okaxis", "Bengaluru Cold Storage", "4225"),
+        ("kaveri_logistics@okicici", "Kaveri Freight Logistics", "4214"),
+        ("nestle_b2b@okhdfc", "Nestle B2B Supply", "5411"),
+        ("britannia_dist@okicici", "Britannia Regional Dist", "5411"),
+        ("amul_dairy@okaxis", "Amul Dairy Federation", "5451"),
+        ("tata_consumer@oksbi", "Tata Consumer Bulk", "5411"),
+    ]
+    for i in range(90):
+        ts_l2 = now - timedelta(days=59 - (i % 55), hours=rng.randint(9, 17), minutes=rng.randint(0, 59))
+        vpa_c, desc_c, mcc_c = sup_l2_vpas[i % len(sup_l2_vpas)]
+        if i % 3 == 0:
+            _add_entry(db, sup_acc_c, amount=1200000, category="deposit", channel="NEFT", channel_app="app", description="External retailer wholesale settlement", ts=ts_l2 - timedelta(days=4), counterparty_vpa="retail_partner_blr@okhdfc")
+        amt_out = -rng.randint(180000, 360000)
+        if sup_acc_c.balance > abs(amt_out) + 100000:
+            _add_entry(db, sup_acc_c, amount=amt_out, category="withdrawal", channel="NEFT", channel_app="app", description=f"B2B invoice #{4100 + i} - {desc_c}", ts=ts_l2, counterparty_vpa=vpa_c, mcc=mcc_c)
+
+    staff_l2_vpas = [
+        ("landlord_blr@okicici", "Monthly house rent", "6513"),
+        ("kirana_hsr@okicici", "HSR Kirana & provisions", "5411"),
+        ("bescom_pay@okaxis", "BESCOM Electricity bill", "4900"),
+        ("airtel_fiber@okhdfc", "Airtel Fiber broadband", "4814"),
+        ("swiggy_blr@okicici", "Swiggy Instamart order", "5812"),
+        ("bmtc_pass@oksbi", "BMTC Monthly Metro Pass", "4111"),
+    ]
+    for i in range(60):
+        ts_s2 = now - timedelta(days=58 - (i % 54), hours=rng.randint(8, 20), minutes=rng.randint(0, 59))
+        vpa_s, desc_s, mcc_s = staff_l2_vpas[i % len(staff_l2_vpas)]
+        if i % 10 == 0:
+            _add_entry(db, staff_acc_b, amount=650000, category="deposit", channel="NEFT", channel_app="app", description="Family remittance / allowance", ts=ts_s2 - timedelta(days=5), counterparty_vpa="family_hub@okicici")
+        amt_s = -rng.randint(25000, 95000)
+        if staff_acc_b.balance > abs(amt_s) + 50000:
+            _add_entry(db, staff_acc_b, amount=amt_s, category="withdrawal", channel="UPI", channel_app="gpay", description=desc_s, ts=ts_s2, counterparty_vpa=vpa_s, mcc=mcc_s)
+
     # Wallet top-up & spends
     if acc_b.balance > 300000:
         _add_entry(db, acc_b, amount=-200000, category="transfer", channel="UPI", channel_app="app", description="Load KamaPay Wallet", ts=now - timedelta(days=10), source_tag="own_money")
@@ -806,6 +843,34 @@ async def seed_medium_profile(db, pw_hash: str) -> dict:
                 _add_entry(db, acc_d, amount=100000, category="deposit", channel="UPI", channel_app="app", description=f"SHG contribution - Peer {idx}", ts=ts)
                 tx_count += 1
 
+    # Level-2 Rich Ecosystem Expansion (last 60 days): ~140 SHG peer transactions across Lakshmi & Kavitha
+    for d_peer in (42, 22, 9):
+        ts_p = now - timedelta(days=d_peer, hours=10)
+        if acc_f.balance >= 200000:
+            _add_entry(db, acc_f, amount=-125000, category="withdrawal", channel="UPI", channel_app="gpay", description="SHG chit & tailoring settlement to Kavitha", ts=ts_p, counterparty_vpa="shg_member_kavitha@kama")
+            _add_entry(db, shg_peers[1][1], amount=125000, category="deposit", channel="UPI", channel_app="gpay", description="Received from Meera", ts=ts_p, counterparty_vpa="meera_hybrid@kama")
+            tx_count += 1
+
+    shg_l2_vpas = [
+        ("tn_handloom@okicici", "TN Handloom Coop supplies", "5691"),
+        ("chennai_equip@okaxis", "Chennai Micro-Equip spares", "5085"),
+        ("aavin_booth@okicici", "Aavin Dairy Booth", "5451"),
+        ("saravana_stores@okhdfc", "Saravana Stores household", "5311"),
+        ("tneb_power@okaxis", "TNEB Electricity bill", "4900"),
+        ("apollo_chennai@okicici", "Apollo Pharmacy Chennai", "5912"),
+        ("madras_textiles@oksbi", "Madras Textiles yarn", "5691"),
+        ("mylapore_grocer@okicici", "Mylapore Grocer", "5411"),
+    ]
+    for peer_idx, (_, sacc) in enumerate(shg_peers):
+        for i in range(70):
+            ts_shg = now - timedelta(days=58 - (i % 54), hours=rng.randint(8, 20), minutes=rng.randint(0, 59))
+            vpa_shg, desc_shg, mcc_shg = shg_l2_vpas[(i + peer_idx * 3) % len(shg_l2_vpas)]
+            if i % 4 == 0:
+                _add_entry(db, sacc, amount=220000, category="deposit", channel="CASH_DEP_AGENT", channel_app="agent", description="Daily tailoring & SHG earnings", ts=ts_shg - timedelta(days=3))
+            amt_shg = -rng.randint(18000, 65000)
+            if sacc.balance > abs(amt_shg) + 25000:
+                _add_entry(db, sacc, amount=amt_shg, category="withdrawal", channel="UPI", channel_app="gpay", description=desc_shg, ts=ts_shg, counterparty_vpa=vpa_shg, mcc=mcc_shg)
+
     # Occasional L2 OD draw & repayment
     _add_entry(db, acc_l2, amount=-500000, category="withdrawal", channel="INTERNAL", channel_app="app", description="Emergency OD draw in lean month", ts=now - timedelta(days=88))
     _add_entry(db, acc_l2, amount=500000, category="deposit", channel="UPI", channel_app="app", description="OD line repayment", ts=now - timedelta(days=52))
@@ -978,6 +1043,44 @@ async def seed_fraud_profile(db, pw_hash: str) -> dict:
         db.add(TxnLabel(txn_id=e_mp_in.id, run_id=DEMO_RUN_ID, true_class="fraud", true_subtype="mule_passthrough", is_fraud=True, fraud_pattern="mule_passthrough", fraud_group_id=f"mule_{mp}"))
         db.add(TxnLabel(txn_id=e_mp_out.id, run_id=DEMO_RUN_ID, true_class="fraud", true_subtype="mule_passthrough", is_fraud=True, fraud_pattern="mule_passthrough", fraud_group_id=f"mule_{mp}"))
         tx_count += 2
+
+    # Level-2 Rich Fraud & Layering Expansion (last 60 days): ~150 txns across Ring A & Ring B
+    for d_ring in (38, 26, 14, 5):
+        ts_r = now - timedelta(days=d_ring, hours=2)
+        if acc_c.balance > 2200000:
+            e_r2_out = _add_entry(db, acc_c, amount=-1950000, category="withdrawal", channel="IMPS", channel_app="app", description="Rapid ring transfer to Ring Helper B", ts=ts_r, counterparty_id=cp_r2.id, counterparty_type="person", counterparty_vpa="ring_helper_b@kama")
+            _add_entry(db, acc_r2, amount=1950000, category="deposit", channel="IMPS", channel_app="app", description="Inward sweep from Kabir Trading", ts=ts_r, counterparty_vpa="kabir_fraud@kama")
+            await db.flush()
+            db.add(TxnLabel(txn_id=e_r2_out.id, run_id=DEMO_RUN_ID, true_class="fraud", true_subtype="mule_passthrough", is_fraud=True, fraud_pattern="mule_passthrough", fraud_group_id=f"ring_b_{d_ring}"))
+            tx_count += 1
+
+    ring_exit_vpas = [
+        ("shell_exit_fx@okaxis", "Offshore FX Settlement", "6012"),
+        ("hawala_hub@okicici", "Hawala Clearing Desk", "6012"),
+        ("dubai_remit@okaxis", "Cross-Border Remit Pool", "6051"),
+        ("crypto_otc_desk@okhdfc", "OTC Digital Asset Desk", "6051"),
+        ("mule_pool_north@okicici", "Mule Aggregator North", "6012"),
+        ("usdt_desk@okhdfc", "USDT Peer Settlement", "6051"),
+    ]
+    ring_camo_vpas = [
+        ("tea_stall_andheri@okicici", "Andheri Tea & Snacks", "5814"),
+        ("jio_prepaid@okaxis", "Jio Mobile Recharge", "4814"),
+    ]
+    for r_idx, racc in enumerate((acc_r1, acc_r2)):
+        for i in range(75):
+            ts_l2r = now - timedelta(days=56 - (i % 52), hours=rng.randint(1, 22), minutes=rng.randint(0, 45))
+            if i % 5 != 4:
+                # Rapid mule split / layering burst (inflow followed within 35-95 mins by 88-96% outflow)
+                in_amt = rng.randint(450000, 950000)
+                _add_entry(db, racc, amount=in_amt, category="deposit", channel="IMPS", channel_app="app", description="Layering inbound tranche", ts=ts_l2r, counterparty_vpa="mule_feeder_west@okaxis")
+                out_amt = -int(in_amt * rng.uniform(0.88, 0.96))
+                vpa_e, desc_e, mcc_e = ring_exit_vpas[(i + r_idx * 2) % len(ring_exit_vpas)]
+                _add_entry(db, racc, amount=out_amt, category="withdrawal", channel="IMPS", channel_app="app", description=f"{desc_e} #{i}", ts=ts_l2r + timedelta(minutes=rng.randint(35, 95)), counterparty_vpa=vpa_e, mcc=mcc_e)
+            else:
+                # Camouflage retail UPI spend
+                vpa_c, desc_c, mcc_c = ring_camo_vpas[i % len(ring_camo_vpas)]
+                if racc.balance > 25000:
+                    _add_entry(db, racc, amount=-rng.randint(2500, 12000), category="withdrawal", channel="UPI", channel_app="gpay", description=desc_c, ts=ts_l2r, counterparty_vpa=vpa_c, mcc=mcc_c)
 
     # Pre-loan cash stuffing / smurfing in last 21 days (round-amount CDM deposits just below Rs 50k PAN threshold)
     for k in range(12):
