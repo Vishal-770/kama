@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: test help setup install dev db-up db-down db-logs db-shell migration migrate rollback current history check sql
+.PHONY: test help setup install dev db-up db-down db-logs db-shell db-clear migration migrate rollback current history check sql
 ALEMBIC = cd backend && uv run --locked alembic
 export msg
 
@@ -30,6 +30,10 @@ db-logs: ## Follow database logs
 
 db-shell: ## Open psql in the development database
 	docker compose exec postgres sh -c 'exec psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+
+db-clear: ## Erase local app data and reset IDs with CONFIRM=yes
+	@test "$(CONFIRM)" = yes || { echo 'This deletes all local app data. Run make db-clear CONFIRM=yes to proceed.'; exit 1; }
+	docker compose exec -T postgres sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < backend/scripts/clear_data.sql
 
 migration: ## Generate a migration with msg="describe the change"
 	@test -n "$$msg" || { echo 'Provide msg="describe the change"'; exit 1; }

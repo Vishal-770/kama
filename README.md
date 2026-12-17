@@ -18,6 +18,14 @@ SQLAlchemy and Alembic. Changing the user, database or password in `.env`
 does not change an already initialized PostgreSQL volume.
 Run `make db-down` to stop the service and keep the data.
 
+### Clear local data
+
+With the Compose database running and migrated, run `make db-clear CONFIRM=yes`
+from the repository root. **This permanently deletes all app data**, including
+users, sessions, balances, transactions, audit logs and statements. It resets
+generated IDs and keeps the schema, Alembic revision and Docker volume.
+The command targets the Compose PostgreSQL service directly.
+
 ## Bank schema
 
 With Docker Compose, uv, OpenSSL and Make installed, run `make setup` from
