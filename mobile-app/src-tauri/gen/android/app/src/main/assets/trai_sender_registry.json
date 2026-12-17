@@ -1,0 +1,46 @@
+{
+  "version": "1.0.0",
+  "source": "TRAI Header Information Portal",
+  "institutions": [
+    {
+      "id": "sbi",
+      "name": "State Bank of India",
+      "headers": ["SBIINB", "SBIPSG", "SBICRD", "SBIUPI", "ATMSBI", "CBSSBI", "SBIATM", "SBIYNO"]
+    },
+    {
+      "id": "hdfc",
+      "name": "HDFC Bank",
+      "headers": ["HDFCBK", "HDFCCC", "HDFCUP", "HDFCLN"]
+    },
+    {
+      "id": "icici",
+      "name": "ICICI Bank",
+      "headers": ["ICICIB", "ICICIC", "ICICIU"]
+    },
+    {
+      "id": "axis",
+      "name": "Axis Bank",
+      "headers": ["AXISBK", "AXISCC", "AXISBN"]
+    },
+    {
+      "id": "kotak",
+      "name": "Kotak Mahindra Bank",
+      "headers": ["KOTAKB", "KOTAKC", "KOTAKM"]
+    },
+    {
+      "id": "indian_bank",
+      "name": "Indian Bank",
+      "headers": ["INDBNK", "INDNBK", "IDIBBK", "IBALRT"]
+    },
+    {
+      "id": "canara",
+      "name": "Canara Bank",
+      "headers": ["CANBNK", "CNRBKK", "CANARA"]
+    },
+    {
+      "id": "federal",
+      "name": "Federal Bank",
+      "headers": ["FEDBNK", "FEDRAL", "FEDUPI"]
+    }
+  ]
+}

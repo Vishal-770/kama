@@ -23,36 +23,43 @@ export type SmsPermissionStatus =
 
 export interface FinancialTransaction {
   id: string;
-  bankName: string;
+  institutionId: string;
+  institution: string;
   senderId: string;
-  amountPaise: number;
+  normalizedHeader: string;
+  classification: string;
   direction: "CREDIT" | "DEBIT" | string;
+  amountMinor: number;
+  currency: string;
+  paymentMethod: string | null;
+  accountLastFour: string | null;
+  reference: string | null;
+  availableBalanceMinor: number | null;
   transactionDate: string | null;
   smsReceivedAt: string;
-  referenceUtr: string | null;
-  maskedAccount: string | null;
-  availableBalancePaise: number | null;
-  paymentMethod: string | null;
 }
 
 export interface SmsDebugEntry {
   id: string;
   senderId: string;
-  bankName: string;
+  normalizedHeader: string;
+  institution: string;
   receivedAt: string;
-  status: "parsed" | "excluded" | "unparsed" | string;
+  status: "parsed" | "discarded" | "unparsed" | string;
   reason: string;
   maskedBody: string;
 }
 
 export interface ScanSmsResponse {
-  days: number;
+  registryVersion: string;
   totalMatchingMessages: number;
   parsedCount: number;
   unparsedCount: number;
-  excludedCount: number;
-  totalCreditPaise: number;
-  totalDebitPaise: number;
+  discardedCount: number;
+  refundCount: number;
+  reversalCount: number;
+  totalCreditMinor: number;
+  totalDebitMinor: number;
   transactions: FinancialTransaction[];
   debugMessages: SmsDebugEntry[];
 }
@@ -63,8 +70,8 @@ interface SmsReaderScreenProps {
 
 const DATE_RANGES = [30, 90, 180] as const;
 
-function formatPaise(paise: number): string {
-  const rupees = paise / 100;
+function formatMinor(minor: number): string {
+  const rupees = minor / 100;
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
@@ -73,10 +80,10 @@ function formatPaise(paise: number): string {
   }).format(rupees);
 }
 
-/** Local Android Financial SMS Reader test interface (PoC). */
+/** Local Android Financial SMS Reader test interface (two-stage TRAI registry PoC). */
 export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
   const [permission, setPermission] = useState<SmsPermissionStatus>("unknown");
-  const [days, setDays] = useState<(typeof DATE_RANGES)[number]>(30);
+  const [days, setDays] = useState<(typeof DATE_RANGES)[number]>(90);
   const [isRequesting, setIsRequesting] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -110,7 +117,12 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
     setError(null);
     setIsScanning(true);
     try {
-      const res = await invoke<ScanSmsResponse>("scan_financial_sms", { days });
+      const endDate = Date.now();
+      const startDate = endDate - days * 24 * 60 * 60 * 1000;
+      const res = await invoke<ScanSmsResponse>("scan_financial_sms", {
+        startDate,
+        endDate,
+      });
       setResult(res);
     } catch (err) {
       setError(
@@ -147,7 +159,7 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
               Financial SMS Reader
             </h1>
             <p className="text-xs text-muted-foreground">
-              Local on-device PoC
+              Two-stage TRAI registry PoC
             </p>
           </div>
         </div>
@@ -192,7 +204,8 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
             {permission === "restricted" && (
               <p className="rounded-lg bg-destructive/10 p-2.5 text-xs text-destructive">
                 SMS permission is restricted/permanently denied. Enable SMS
-                access in Android Settings → Apps → mobile-app → Permissions.
+                access in Android Settings → Apps → mobile-app → Allow
+                restricted settings → Permissions.
               </p>
             )}
             {permission === "unsupported" && (
@@ -269,10 +282,13 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
               <Card className="border-border bg-card">
                 <CardContent className="p-3.5">
                   <p className="text-xs text-muted-foreground">
-                    Matching Messages
+                    Approved Messages
                   </p>
                   <p className="mt-1 text-xl font-bold">
                     {result.totalMatchingMessages}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Registry v{result.registryVersion}
                   </p>
                 </CardContent>
               </Card>
@@ -287,21 +303,30 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
                       / {result.unparsedCount}
                     </span>
                   </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Discarded: {result.discardedCount}
+                  </p>
                 </CardContent>
               </Card>
               <Card className="border-border bg-card">
                 <CardContent className="p-3.5">
                   <p className="text-xs text-muted-foreground">Total Credits</p>
                   <p className="mt-1 text-base font-bold text-primary">
-                    {formatPaise(result.totalCreditPaise)}
+                    {formatMinor(result.totalCreditMinor)}
                   </p>
+                  {(result.refundCount > 0 || result.reversalCount > 0) && (
+                    <p className="text-[11px] text-muted-foreground">
+                      Refunds: {result.refundCount} · Reversals:{" "}
+                      {result.reversalCount}
+                    </p>
+                  )}
                 </CardContent>
               </Card>
               <Card className="border-border bg-card">
                 <CardContent className="p-3.5">
                   <p className="text-xs text-muted-foreground">Total Debits</p>
                   <p className="mt-1 text-base font-bold text-destructive">
-                    {formatPaise(result.totalDebitPaise)}
+                    {formatMinor(result.totalDebitMinor)}
                   </p>
                 </CardContent>
               </Card>
@@ -314,15 +339,15 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
                   Transactions ({result.transactions.length})
                 </h2>
                 <span className="text-xs text-muted-foreground">
-                  Excluded: {result.excludedCount}
+                  Last {days} days
                 </span>
               </div>
 
               {result.transactions.length === 0 ? (
                 <Card className="border-border bg-card">
                   <CardContent className="p-4 text-center text-xs text-muted-foreground">
-                    No settled financial transactions matched in the last{" "}
-                    {result.days} days.
+                    No settled financial transactions matched in the last {days}{" "}
+                    days.
                   </CardContent>
                 </Card>
               ) : (
@@ -348,10 +373,10 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
                             </div>
                             <div>
                               <p className="text-sm font-semibold leading-tight">
-                                {tx.bankName}
+                                {tx.institution}
                               </p>
                               <p className="text-xs text-muted-foreground">
-                                {tx.senderId}
+                                {tx.senderId} ({tx.normalizedHeader})
                               </p>
                             </div>
                           </div>
@@ -363,10 +388,10 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
                               }`}
                             >
                               {isCredit ? "+" : "-"}
-                              {formatPaise(tx.amountPaise)}
+                              {formatMinor(tx.amountMinor)}
                             </p>
                             <Badge variant="outline" className="mt-0.5 text-[10px]">
-                              {tx.direction}
+                              {tx.classification}
                             </Badge>
                           </div>
                         </div>
@@ -374,7 +399,11 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
                         <div className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-border pt-2 text-xs">
                           <div>
                             <span className="text-muted-foreground">A/C: </span>
-                            <span>{tx.maskedAccount ?? "—"}</span>
+                            <span>
+                              {tx.accountLastFour
+                                ? `XX${tx.accountLastFour}`
+                                : "—"}
+                            </span>
                           </div>
                           <div>
                             <span className="text-muted-foreground">Method: </span>
@@ -385,16 +414,16 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
                             <span>{tx.transactionDate ?? "—"}</span>
                           </div>
                           <div>
-                            <span className="text-muted-foreground">UTR/Ref: </span>
+                            <span className="text-muted-foreground">Ref: </span>
                             <span className="break-all">
-                              {tx.referenceUtr ?? "—"}
+                              {tx.reference ?? "—"}
                             </span>
                           </div>
                           <div>
                             <span className="text-muted-foreground">Avl Bal: </span>
                             <span>
-                              {tx.availableBalancePaise !== null
-                                ? formatPaise(tx.availableBalancePaise)
+                              {tx.availableBalanceMinor !== null
+                                ? formatMinor(tx.availableBalanceMinor)
                                 : "—"}
                             </span>
                           </div>
@@ -437,7 +466,7 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
                       <CardContent className="space-y-1.5 p-3 text-xs">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold">
-                            {msg.bankName} ({msg.senderId})
+                            {msg.institution} ({msg.senderId})
                           </span>
                           <Badge variant="secondary" className="text-[10px]">
                             {msg.status}
