@@ -16,6 +16,7 @@ import { MobileTopBar } from "@/components/mobile/MobileTopBar";
 
 interface HomeScreenProps {
   onBackToOnboarding?: () => void;
+  onOpenSmsReader?: () => void;
 }
 
 const QUICK_ACTIONS = [
@@ -46,7 +47,10 @@ const QUICK_ACTIONS = [
 ] as const;
 
 /** Second screen: Mobile Home Dashboard with financial snapshot and 2x2 quick actions. */
-export function HomeScreen({ onBackToOnboarding }: HomeScreenProps) {
+export function HomeScreen({
+  onBackToOnboarding,
+  onOpenSmsReader,
+}: HomeScreenProps) {
   const [activeTab, setActiveTab] = useState<MobileTabId>("home");
   const [selectedAction, setSelectedAction] = useState<string | null>(null);
 
@@ -138,7 +142,12 @@ export function HomeScreen({ onBackToOnboarding }: HomeScreenProps) {
               <button
                 key={id}
                 type="button"
-                onClick={() => setSelectedAction(id)}
+                onClick={() => {
+                  setSelectedAction(id);
+                  if (id === "upload") {
+                    onOpenSmsReader?.();
+                  }
+                }}
                 className="text-left transition-transform active:scale-[0.97]"
               >
                 <Card
@@ -169,7 +178,7 @@ export function HomeScreen({ onBackToOnboarding }: HomeScreenProps) {
       <MobileBottomNav
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        onActionPress={() => setSelectedAction("upload")}
+        onActionPress={onOpenSmsReader}
       />
     </div>
   );
