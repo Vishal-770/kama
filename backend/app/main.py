@@ -7,10 +7,18 @@ from fastapi.responses import JSONResponse
 from app.controllers.auth import router as auth_router
 from app.controllers.banking import router as banking_router
 from app.controllers.beneficiaries import router as beneficiaries_router
+from app.controllers.bill_payments import router as bill_payments_router
+from app.controllers.cards import router as cards_router
 from app.controllers.dashboard import router as dashboard_router
+from app.controllers.disputes import router as disputes_router
+from app.controllers.external_transfers import router as external_transfers_router
 from app.controllers.health import router as health_router
+from app.controllers.mandates import router as mandates_router
 from app.controllers.notifications import router as notifications_router
+from app.controllers.payment_requests import router as payment_requests_router
+from app.controllers.security_challenges import router as security_challenges_router
 from app.controllers.statements import router as statements_router
+from app.controllers.upi import router as upi_router
 from app.controllers.users import router as users_router
 from app.core.security import settings
 from app.services.banking import Rejected
@@ -55,7 +63,15 @@ async def validation_error(request: Request, exc: RequestValidationError):
 
 app.include_router(health_router)
 app.include_router(auth_router)
+app.include_router(security_challenges_router)
 app.include_router(banking_router)
+app.include_router(upi_router)
+app.include_router(mandates_router)
+app.include_router(payment_requests_router)
+app.include_router(cards_router)
+app.include_router(bill_payments_router)
+app.include_router(external_transfers_router)
+app.include_router(disputes_router)
 app.include_router(statements_router)
 app.include_router(notifications_router)
 app.include_router(dashboard_router)

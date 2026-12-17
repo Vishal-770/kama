@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Header, HTTPException, Path, Query
 from pydantic import Field
-from sqlalchemy import or_, select, tuple_
+from sqlalchemy import func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.security import rate_limited
@@ -163,6 +163,9 @@ class History(Pagination):
     category: Category | None = None
     from_date: date | None = None
     to_date: date | None = None
+    q: str | None = Field(None, min_length=1, max_length=100)
+    min_amount: int | None = Field(None, gt=0, le=MAX_INT)
+    max_amount: int | None = Field(None, gt=0, le=MAX_INT)
 
 
 class AllHistory(History):
@@ -232,6 +235,18 @@ async def history(db, actor, filters, account_id=None, category=None):
         query = query.where(
             Entry.created_at <= datetime.combine(filters.to_date, time.max, UTC)
         )
+    if filters.q:
+        query = query.where(Entry.description.ilike(f"%{filters.q}%"))
+    if (
+        filters.min_amount is not None
+        and filters.max_amount is not None
+        and filters.min_amount > filters.max_amount
+    ):
+        raise HTTPException(422, "Invalid amount range")
+    if filters.min_amount is not None:
+        query = query.where(func.abs(Entry.amount) >= filters.min_amount)
+    if filters.max_amount is not None:
+        query = query.where(func.abs(Entry.amount) <= filters.max_amount)
     return await paginate(db, query, Entry, filters)
 
 

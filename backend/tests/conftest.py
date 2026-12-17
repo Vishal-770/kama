@@ -11,10 +11,19 @@ from app.main import app
 from app.models import (
     Account,
     AuditLog,
+    AuthChallenge,
+    BillPayment,
+    Card,
+    Dispute,
     Entry,
+    ExternalTransfer,
     IdempotencyKey,
     LoginSession,
+    PaymentMandate,
+    PaymentRequest,
+    TransactionPin,
     Transfer,
+    UpiHandle,
     User,
 )
 
@@ -97,6 +106,25 @@ async def clients(monkeypatch):
             await c.aclose()
         async with Session.begin() as db:
             ids = select(Account.id).where(Account.owner.in_(names))
+            await db.execute(delete(Dispute).where(Dispute.owner.in_(names)))
+            await db.execute(delete(BillPayment).where(BillPayment.owner.in_(names)))
+            await db.execute(
+                delete(ExternalTransfer).where(ExternalTransfer.owner.in_(names))
+            )
+            await db.execute(
+                delete(PaymentMandate).where(PaymentMandate.owner.in_(names))
+            )
+            await db.execute(delete(UpiHandle).where(UpiHandle.owner.in_(names)))
+            await db.execute(
+                delete(PaymentRequest).where(PaymentRequest.requester_username.in_(names))
+            )
+            await db.execute(delete(Card).where(Card.owner.in_(names)))
+            await db.execute(
+                delete(AuthChallenge).where(AuthChallenge.username.in_(names))
+            )
+            await db.execute(
+                delete(TransactionPin).where(TransactionPin.username.in_(names))
+            )
             await db.execute(delete(Entry).where(Entry.account_id.in_(ids)))
             await db.execute(delete(Transfer).where(Transfer.from_account_id.in_(ids)))
             await db.execute(delete(Account).where(Account.owner.in_(names)))

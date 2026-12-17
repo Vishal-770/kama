@@ -39,6 +39,7 @@ class Payment(Input):
     to_account_id: PositiveInt64
     amount: PositiveInt64
     description: str | None = Field(default=None, max_length=255, pattern=r"^[^\x00]*$")
+    challenge_id: UUID | None = None
 
 
 class Balance(BaseModel):

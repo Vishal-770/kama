@@ -107,9 +107,26 @@ async def record(db, account, amount, category, transfer=None):
 
 async def execute(db, actor, operation, body):
     if isinstance(body, Payment):
+        from app.services.security_challenges import consume_challenge, payload_digest
+
+        await consume_challenge(
+            db,
+            actor,
+            body.challenge_id,
+            "transfer",
+            payload_digest(
+                "transfer",
+                from_account_id=body.from_account_id,
+                to_account_id=body.to_account_id,
+                amount=body.amount,
+                currency="INR",
+            ),
+        )
         source, target = await validate_transfer(db, actor, body, lock=True)
         transfer = Transfer(
-            **body.model_dump(), currency="INR", created_at=datetime.now(UTC)
+            **body.model_dump(exclude={"challenge_id"}),
+            currency="INR",
+            created_at=datetime.now(UTC),
         )
         db.add(transfer)
         await db.flush()
