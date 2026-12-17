@@ -205,11 +205,11 @@ export function ObsidianGraphView({ graph, action }: { graph: GraphData; action?
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
-      if (e.kind === "cycle") ctx.setLineDash([6, 4]);
+      if (e.kind === "cycle" || e.kind === "hop2_flow") ctx.setLineDash([6, 4]);
       else ctx.setLineDash([]);
-      ctx.globalAlpha = active ? (e.is_fraud ? 0.9 : 0.45) : 0.32;
-      ctx.strokeStyle = e.is_fraud ? pal.destructive : pal.mutedFg;
-      ctx.lineWidth = (e.is_fraud ? 2 : 1) / Math.min(1, cam.zoom);
+      ctx.globalAlpha = active ? (e.is_fraud ? 0.9 : e.kind === "hop2_flow" ? 0.78 : 0.45) : 0.32;
+      ctx.strokeStyle = e.is_fraud ? pal.destructive : e.kind === "hop2_flow" ? pal.chart5 : pal.mutedFg;
+      ctx.lineWidth = (e.is_fraud ? 2 : e.kind === "hop2_flow" ? 1.7 : 1) / Math.min(1, cam.zoom);
       ctx.stroke();
     }
     ctx.setLineDash([]);
@@ -225,7 +225,7 @@ export function ObsidianGraphView({ graph, action }: { graph: GraphData; action?
       const r =
         n.type === "person"
           ? 16
-          : n.type === "account" || n.type === "business"
+          : n.type === "account" || n.type === "business" || n.type === "hop2_counterparty"
             ? 10
             : n.type === "transaction"
               ? 4.2

@@ -39,6 +39,7 @@ from app.models import (
     LiteBalance,
     Loan,
     LoanSchedule,
+    LoginSession,
     Merchant,
     MerchantSettlement,
     NachMandate,
@@ -46,6 +47,7 @@ from app.models import (
     PersonLink,
     PersonTruth,
     PlatformEarning,
+    RefreshToken,
     SelfDeclaredCash,
     ShgGroup,
     ShgMember,
@@ -176,6 +178,8 @@ async def _cleanup_demo_data(db) -> None:
     if person_ids:
         await db.execute(delete(BusinessProfile).where(BusinessProfile.owner_person_id.in_(person_ids)))
         await db.execute(delete(Person).where(Person.id.in_(person_ids)))
+    await db.execute(delete(RefreshToken).where(RefreshToken.session_id.in_(select(LoginSession.id).where(LoginSession.username.in_(DEMO_USERNAMES)))))
+    await db.execute(delete(LoginSession).where(LoginSession.username.in_(DEMO_USERNAMES)))
     await db.execute(delete(User).where(User.username.in_(DEMO_USERNAMES)))
     await db.flush()
 
@@ -533,6 +537,20 @@ async def seed_good_profile(db, pw_hash: str) -> dict:
                     description="B2B invoice payment from Arjun Fresh Mart", ts=ts + timedelta(hours=2),
                     counterparty_vpa="arjunmart@kama", mcc="5411",
                 )
+                # Level-2 B2B supplier payments from Metro Wholesale (3-6 days later, normal commercial flow)
+                if day_offset % 6 == 0 and sup_acc_c.balance > 450000:
+                    l2_vpas = [
+                        ("itc_agri@okhdfc", "ITC Agri Wholesale"),
+                        ("adani_wilmar@okicici", "Adani Wilmar Distributors"),
+                        ("cold_storage@okaxis", "Bengaluru Cold Storage"),
+                        ("kaveri_logistics@okicici", "Kaveri Freight Logistics"),
+                    ]
+                    vpa_c, desc_c = l2_vpas[(day_offset // 6) % len(l2_vpas)]
+                    _add_entry(
+                        db, sup_acc_c, amount=-rng.randint(250000, 420000), category="withdrawal", channel="NEFT",
+                        channel_app="app", description=f"B2B payment to {desc_c}",
+                        ts=ts + timedelta(days=4), counterparty_vpa=vpa_c, mcc="5411",
+                    )
                 tx_count += 1
 
         # 3) Wallet petty spend & retail fuel/pharmacy (regular household consumption -> Lee et al.)
@@ -576,6 +594,10 @@ async def seed_good_profile(db, pw_hash: str) -> dict:
                     description="Salary from Arjun Agro & Retail Pvt Ltd", ts=ts + timedelta(hours=1),
                     counterparty_vpa="arjunmart@kama",
                 )
+                # Level-2 household expenses from Staff Ravi (3-8 days after salary)
+                if staff_acc_b.balance > 1100000:
+                    _add_entry(db, staff_acc_b, amount=-650000, category="withdrawal", channel="UPI", channel_app="gpay", description="Monthly house rent", ts=ts + timedelta(days=3), counterparty_vpa="landlord_blr@okicici", mcc="6513")
+                    _add_entry(db, staff_acc_b, amount=-280000, category="withdrawal", channel="UPI", channel_app="gpay", description="HSR Kirana & provisions", ts=ts + timedelta(days=6), counterparty_vpa="kirana_hsr@okicici", mcc="5411")
                 _add_entry(
                     db, acc_c, amount=-950000, category="withdrawal", channel="BBPS", channel_app="app",
                     description="Monthly GST-3B Tax Challan", ts=ts + timedelta(hours=2),
@@ -772,7 +794,12 @@ async def seed_medium_profile(db, pw_hash: str) -> dict:
         if day_offset % 30 == 5 and acc_a.balance >= 100000:
             _add_entry(db, acc_a, amount=-100000, category="transfer", channel="UPI", channel_app="app", description="Monthly SHG contribution", ts=ts)
             _add_entry(db, acc_d, amount=100000, category="deposit", channel="UPI", channel_app="app", description="SHG contribution - Meera", ts=ts)
-            tx_count += 2
+            # Peer-to-peer SHG settlement from Meera -> Lakshmi (who pays TN Handloom / Micro-Equip)
+            if acc_f.balance >= 250000:
+                _add_entry(db, acc_f, amount=-150000, category="withdrawal", channel="UPI", channel_app="gpay", description="SHG & Tailoring pool to Lakshmi", ts=ts + timedelta(hours=1), counterparty_vpa="shg_member_lakshmi@kama")
+                _add_entry(db, shg_peers[0][1], amount=150000, category="deposit", channel="UPI", channel_app="gpay", description="Received from Meera", ts=ts + timedelta(hours=1), counterparty_vpa="meera_hybrid@kama")
+                _add_entry(db, shg_peers[0][1], amount=-120000, category="withdrawal", channel="UPI", channel_app="app", description="TN Handloom Coop supplies", ts=ts + timedelta(days=4), counterparty_vpa="tn_handloom@okicici", mcc="5691")
+            tx_count += 3
             for idx, (_, sacc) in enumerate(shg_peers, start=1):
                 _add_entry(db, sacc, amount=150000, category="deposit", channel="CASH_DEP_AGENT", channel_app="agent", description="Peer cash deposit", ts=ts - timedelta(hours=2))
                 _add_entry(db, sacc, amount=-100000, category="transfer", channel="UPI", channel_app="app", description="Monthly SHG contribution", ts=ts)
@@ -940,11 +967,13 @@ async def seed_fraud_profile(db, pw_hash: str) -> dict:
         db.add(TxnLabel(txn_id=e_out.id, run_id=DEMO_RUN_ID, true_class="fraud", true_subtype="circular_flow", is_fraud=True, fraud_pattern="circular_flow", fraud_group_id=f"ring_{cyc}"))
         tx_count += 2
 
-    # Mule Pass-Through (FlowScope: rapid burst in & 97% out within 90 mins)
+    # Mule Pass-Through (FlowScope + Open Level-2 Layering: Kabir -> Ring A -> External Shell within 2h)
     for mp in range(6):
         ts_mp = now - timedelta(days=18 - mp * 3, hours=1)
         e_mp_in = _add_entry(db, acc_c, amount=3500000, category="deposit", channel="IMPS", channel_app="app", description="Bulk pass-through credit", ts=ts_mp, counterparty_id=cp_r2.id, counterparty_type="person", counterparty_vpa="ring_helper_b@kama")
         e_mp_out = _add_entry(db, acc_c, amount=-3400000, category="withdrawal", channel="IMPS", channel_app="app", description="Immediate mule sweep to Verma Shell", ts=ts_mp + timedelta(minutes=75), counterparty_id=cp_r1.id, counterparty_type="person", counterparty_vpa="ring_helper_a@kama")
+        _add_entry(db, acc_r1, amount=3400000, category="deposit", channel="IMPS", channel_app="app", description="Inward sweep from Kabir Trading", ts=ts_mp + timedelta(minutes=75), counterparty_vpa="kabir_fraud@kama")
+        _add_entry(db, acc_r1, amount=-3350000, category="withdrawal", channel="IMPS", channel_app="app", description="Open layering payout to Offshore Shell", ts=ts_mp + timedelta(minutes=110), counterparty_vpa="shell_exit_fx@okaxis" if mp % 2 == 0 else "hawala_hub@okicici")
         await db.flush()
         db.add(TxnLabel(txn_id=e_mp_in.id, run_id=DEMO_RUN_ID, true_class="fraud", true_subtype="mule_passthrough", is_fraud=True, fraud_pattern="mule_passthrough", fraud_group_id=f"mule_{mp}"))
         db.add(TxnLabel(txn_id=e_mp_out.id, run_id=DEMO_RUN_ID, true_class="fraud", true_subtype="mule_passthrough", is_fraud=True, fraud_pattern="mule_passthrough", fraud_group_id=f"mule_{mp}"))
