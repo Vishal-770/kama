@@ -1,13 +1,13 @@
 import {
-  FileBadge2,
+  Activity,
   Home,
   LayoutGrid,
-  MessageSquareText,
   Plus,
+  Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type MobileTabId = "home" | "passport" | "chat" | "more";
+export type MobileTabId = "home" | "accounts" | "activity" | "more";
 
 interface MobileBottomNavProps {
   activeTab: MobileTabId;
@@ -17,15 +17,15 @@ interface MobileBottomNavProps {
 
 const LEFT_TABS: { id: MobileTabId; label: string; icon: typeof Home }[] = [
   { id: "home", label: "Home", icon: Home },
-  { id: "passport", label: "Passport", icon: FileBadge2 },
+  { id: "accounts", label: "Accounts", icon: Wallet },
 ];
 
 const RIGHT_TABS: { id: MobileTabId; label: string; icon: typeof Home }[] = [
-  { id: "chat", label: "AI Chat", icon: MessageSquareText },
+  { id: "activity", label: "Activity", icon: Activity },
   { id: "more", label: "More", icon: LayoutGrid },
 ];
 
-/** Thumb-reachable mobile bottom navigation bar with centered primary action button. */
+/** Thumb-reachable mobile bottom navigation bar with centered Send/Transfer button. */
 export function MobileBottomNav({
   activeTab,
   onTabChange,
@@ -50,8 +50,8 @@ export function MobileBottomNav({
         className={cn(
           "flex min-h-11 min-w-14 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 transition-all active:scale-[0.95]",
           isActive
-            ? "text-primary font-semibold"
-            : "text-muted-foreground font-medium"
+            ? "font-semibold text-primary"
+            : "font-medium text-muted-foreground"
         )}
       >
         <Icon className="size-5" strokeWidth={isActive ? 2.25 : 1.75} />
@@ -71,7 +71,7 @@ export function MobileBottomNav({
         <button
           type="button"
           onClick={onActionPress}
-          aria-label="Add or connect financial record"
+          aria-label="Send money"
           className="-mt-4 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-4 ring-background transition-transform active:scale-[0.94]"
         >
           <Plus className="size-6" strokeWidth={2.5} />
