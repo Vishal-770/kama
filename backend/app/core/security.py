@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     )
     jwt_secret: SecretStr = Field(min_length=32)
     web_origin: str = "http://localhost:8000"
+    simulator_deposit_limit: int = Field(default=1_000_000, ge=0)
 
 
 settings = Settings()

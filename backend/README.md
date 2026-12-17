@@ -61,7 +61,7 @@ The default connection is `kama@127.0.0.1:5432/kama`. Override the client
 settings with `POSTGRES_USER`, `POSTGRES_HOST`, `POSTGRES_PORT` or `POSTGRES_DB`
 when targeting a separate database.
 
-Each user can own one account per currency. Entries reference one account,
+Each user can open one INR account. Entries reference one account,
 and transfers reference both the source and destination accounts. Amounts and
 balances are integers. Inserting a transfer alone does not change balances
 or create entries.
@@ -156,3 +156,21 @@ It can also be started manually from GitHub Actions.
 To build locally run `uv build --wheel` from `backend/`. To run the database
 checks from the repository root use `make setup && make check && make test`
 against a development database.
+
+## Core banking
+
+Run `make migrate` from the root before using [Phase 1](../instrustion/phase-1-core-banking.md).
+The API uses integer paise, fixes currency to INR and requires an authenticated
+session. The shared [posting service](app/services/banking.py) locks accounts,
+writes the ledger and saves the retry result in the same transaction.
+`SIMULATOR_DEPOSIT_LIMIT` defaults to 1,000,000 paise per deposit.
+
+The migration preserves old balances. Preexisting entries are marked
+`legacy` with unknown balance snapshots and no inferred transfer links.
+Non-INR accounts remain outside the banking API. Rolling back removes
+the new metadata, audit events and retry records. Use a disposable database
+for rollback testing.
+
+Run `make test` against a migrated development database. The
+[banking tests](tests/test_banking.py) create isolated users and clean up
+their records, including entries, transfers, sessions and audit events.

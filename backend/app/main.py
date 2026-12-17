@@ -5,16 +5,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.controllers.auth import router as auth_router
+from app.controllers.banking import router as banking_router
 from app.controllers.health import router as health_router
 from app.core.security import settings
+from app.services.banking import Rejected
 
 app = FastAPI(title="Kama")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.web_origin],
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
-    allow_headers=["Authorization", "Content-Type", "X-Client-Type"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "X-Client-Type", "Idempotency-Key"],
 )
 
 
@@ -35,3 +37,9 @@ async def validation_error(request: Request, exc: RequestValidationError):
 
 app.include_router(health_router)
 app.include_router(auth_router)
+app.include_router(banking_router)
+
+
+@app.exception_handler(Rejected)
+async def banking_error(request: Request, exc: Rejected):
+    return JSONResponse(status_code=exc.status, content={"detail": exc.detail})
