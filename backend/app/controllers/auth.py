@@ -27,12 +27,21 @@ logger = logging.getLogger("kama.auth")
 COOKIE = "__Host-kama_refresh"
 
 
+ALLOWED_ORIGINS = {
+    "http://localhost:1420",
+    "http://localhost:5173",
+    "http://tauri.localhost",
+    "https://tauri.localhost",
+}
+
+
 async def protect(request: Request, response: Response) -> None:
     response.headers["Cache-Control"] = "no-store"
     origin = request.headers.get("origin")
     if origin and origin not in {
         security.settings.web_origin,
         str(request.base_url).rstrip("/"),
+        *ALLOWED_ORIGINS,
     }:
         raise HTTPException(403, "Origin not allowed")
 

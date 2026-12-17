@@ -18,11 +18,23 @@ from app.services.banking import Rejected
 app = FastAPI(title="Kama")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.web_origin],
+    allow_origins=[
+        settings.web_origin,
+        "http://localhost:1420",
+        "http://localhost:5173",
+        "http://tauri.localhost",
+        "https://tauri.localhost",
+    ],
     allow_credentials=True,
     expose_headers=["Content-Disposition"],
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["Authorization", "Content-Type", "X-Client-Type", "Idempotency-Key"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "X-Client-Type",
+        "Idempotency-Key",
+        "ngrok-skip-browser-warning",
+    ],
 )
 
 
