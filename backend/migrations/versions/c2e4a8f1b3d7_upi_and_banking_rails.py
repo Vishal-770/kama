@@ -41,7 +41,6 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["account_id"], ["accounts.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["owner"], ["users.username"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("vpa"),
     )
     op.create_index(
         op.f("ix_upi_handles_account_id"), "upi_handles", ["account_id"], unique=False
