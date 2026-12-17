@@ -25,20 +25,13 @@ from app.controllers.upi import router as upi_router
 from app.controllers.users import router as users_router
 from app.controllers.v3_banking import router as v3_banking_router
 from app.controllers.v3_sim import router as v3_sim_router
-from app.core.security import settings
 from app.services.banking import Rejected
 
 app = FastAPI(title="Kama")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        settings.web_origin,
-        "http://localhost:1420",
-        "http://localhost:5173",
-        "http://tauri.localhost",
-        "https://tauri.localhost",
-    ],
-    allow_credentials=True,
+    allow_origins=["*"],
+    allow_credentials=False,
     expose_headers=["Content-Disposition"],
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=[

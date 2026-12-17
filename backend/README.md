@@ -88,14 +88,20 @@ Use `make current` and `make history` to inspect revisions. Use `make sql` to
 preview the full upgrade SQL. Test `make rollback` only on disposable data.
 Rolling back the initial revision drops all four bank tables.
 
+Run `make seed-rich-profiles` to create the rich demo customer profiles. The
+script replaces records for its fixed demo usernames, so use it only with a
+development database.
+
 ## Authentication
 
 Run `make setup` and `make dev` from the repository root. The root `.env`
 holds a private `JWT_SECRET` (at least 32 random bytes, hex encoded by Make).
 Set `WEB_ORIGIN` to the exact browser origin, including scheme and port, e.g.
-`http://localhost:5173`. Restart the API after changing settings. Use HTTPS
-outside localhost. For local browser work use `localhost` for both the app
-and API so the Secure, SameSite=Strict cookie works.
+`http://localhost:5173`; the auth routes use it for origin validation. Restart
+the API after changing settings. Use HTTPS outside localhost. CORS allows all
+origins for non-credentialed requests, so cross-origin browser cookie auth is
+not available; use a same-origin proxy for the web client or configure explicit
+trusted origins with credentialed CORS.
 
 ### Login and refresh
 

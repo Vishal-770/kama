@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: test help setup install dev db-up db-down db-logs db-shell db-clear migration migrate rollback current history check sql
+.PHONY: test help setup install dev db-up db-down db-logs db-shell db-clear migration migrate rollback current history check sql seed-rich-profiles
 ALEMBIC = cd backend && uv run --locked alembic
 export msg
 
@@ -56,6 +56,9 @@ check: ## Check the database against the ORM models
 
 sql: ## Print SQL from an empty schema to head
 	@$(ALEMBIC) upgrade head --sql
+
+seed-rich-profiles: ## Seed rich demo customer profiles
+	cd backend && uv run --locked python scripts/seed_rich_profiles.py
 
 test: ## Run integration tests against the configured migrated database
 	cd backend && uv run --locked python -m pytest -q

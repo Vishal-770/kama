@@ -5,7 +5,6 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from app.core.security import settings
 from app.database.session import Session
 from app.main import app
 from app.models import (
@@ -313,12 +312,14 @@ async def test_browser_preflight():
         response = await client.options(
             "/deposits",
             headers={
-                "Origin": settings.web_origin,
+                "Origin": "https://untrusted.example",
                 "Access-Control-Request-Method": "POST",
                 "Access-Control-Request-Headers": "authorization,content-type,idempotency-key",
             },
         )
         assert response.status_code == 200
+        assert response.headers["access-control-allow-origin"] == "*"
+        assert "access-control-allow-credentials" not in response.headers
         assert "PATCH" in response.headers["access-control-allow-methods"]
 
 
