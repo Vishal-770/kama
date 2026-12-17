@@ -141,3 +141,18 @@ HTTPS client and real PostgreSQL.
 The simulator limits password operations to 15 per minute per IP per process.
 Use a shared limiter before scaling to multiple workers. Configure logging to
 retain auth events and plan cleanup of expired sessions and their token digests.
+
+## Continuous integration
+
+[Backend CI](../.github/workflows/backend-ci.yml) runs on pull requests and
+pushes to main that change the backend, workflow or shared setup files.
+It can also be started manually from GitHub Actions.
+
+- **Build** installs locked runtime dependencies, builds the application wheel,
+  checks its dependencies and loads the installed FastAPI app in isolated mode.
+- **Test** starts a fresh PostgreSQL 18.4 service, applies migrations, checks
+  for schema drift and runs pytest. The service uses disposable CI credentials.
+
+To build locally run `uv build --wheel` from `backend/`. To run the database
+checks from the repository root use `make setup && make check && make test`
+against a development database.
