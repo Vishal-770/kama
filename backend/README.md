@@ -87,3 +87,57 @@ SELECT owner, currency, balance FROM accounts ORDER BY owner, currency;
 Use `make current` and `make history` to inspect revisions. Use `make sql` to
 preview the full upgrade SQL. Test `make rollback` only on disposable data.
 Rolling back the initial revision drops all four bank tables.
+
+## Authentication
+
+Run `make setup` and `make dev` from the repository root. The root `.env`
+holds a private `JWT_SECRET` (at least 32 random bytes, hex encoded by Make).
+Set `WEB_ORIGIN` to the exact browser origin, including scheme and port, e.g.
+`http://localhost:5173`. Restart the API after changing settings. Use HTTPS
+outside localhost. For local browser work use `localhost` for both the app
+and API so the Secure, SameSite=Strict cookie works.
+
+### Login and refresh
+
+1. Send JSON to `POST /auth/register` with `username`, `email` and `password`.
+   Usernames accept 3–255 ASCII letters, digits or underscores. Usernames and
+   emails are stored lowercase. Passwords must be 15–256 characters.
+2. Send `{"identifier":"your_username","password":"your passphrase"}` to
+   `POST /auth/login`. The identifier can also be an email. Set
+   `X-Client-Type` to `web` or `mobile` on login and refresh.
+3. Send `Authorization: Bearer <access_token>` on protected requests.
+   Access JWTs expire after 15 minutes. The server checks the session on
+   each request. Sessions expire seven days after login.
+4. Refresh through `POST /auth/refresh`. Serialize refreshes per session.
+   Each successful refresh replaces the previous token. Replaying an old
+   token revokes the session, including the latest access token.
+
+| Client | Login response and refresh request |
+| --- | --- |
+| Web | Keep the access token in memory. Use `credentials: "include"` on login, refresh and logout. The browser sends the HttpOnly cookie automatically. Send no refresh body. |
+| Mobile | Store the returned `refresh_token` in platform secure storage. Send it as JSON in `{"refresh_token":"..."}` and replace it after refresh. |
+
+### Protected routes
+
+| Request | Behavior |
+| --- | --- |
+| `GET /auth/me` | Return the signed-in user's public profile |
+| `GET /auth/sessions` | List the user's active sessions |
+| `DELETE /auth/sessions/{session_id}` | Revoke one of the user's sessions |
+| `POST /auth/logout` | Revoke the current session |
+| `POST /auth/logout-all` | Revoke all sessions |
+| `PUT /auth/password` | Accept `current_password` and `new_password`, then revoke all sessions |
+
+Use the `Current` dependency from `app/dependencies/auth.py` in new protected
+routes. Scope account queries to `current.username`. Never trust a client-supplied
+owner as proof of access.
+
+### Testing and deployment
+
+Run `make test` against a migrated development database. The integration test
+creates temporary users and removes them at the end. It uses an in-process
+HTTPS client and real PostgreSQL.
+
+The simulator limits password operations to 15 per minute per IP per process.
+Use a shared limiter before scaling to multiple workers. Configure logging to
+retain auth events and plan cleanup of expired sessions and their token digests.

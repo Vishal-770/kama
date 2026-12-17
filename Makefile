@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup install dev db-up db-down db-logs db-shell migration migrate rollback current history check sql
+.PHONY: test help setup install dev db-up db-down db-logs db-shell migration migrate rollback current history check sql
 ALEMBIC = cd backend && uv run --locked alembic
 export msg
 
@@ -7,9 +7,10 @@ help: ## List available commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' Makefile
 
 .env:
-	@umask 077; password=$$(openssl rand -hex 24) && sed "s/^POSTGRES_PASSWORD=$$/POSTGRES_PASSWORD=$$password/" .env.example > $@
+	@umask 077; password=$$(openssl rand -hex 24) && key=$$(openssl rand -hex 32) && sed -e "s/^POSTGRES_PASSWORD=$$/POSTGRES_PASSWORD=$$password/" -e "s/^JWT_SECRET=$$/JWT_SECRET=$$key/" .env.example > $@
 
 setup: install db-up ## Install dependencies, start PostgreSQL and apply migrations
+	@grep -q '^JWT_SECRET=' .env || { key=$$(openssl rand -hex 32) && printf '\nJWT_SECRET=%s\n' "$$key" >> .env; }
 	$(MAKE) migrate
 
 install: ## Sync backend dependencies
@@ -51,3 +52,6 @@ check: ## Check the database against the ORM models
 
 sql: ## Print SQL from an empty schema to head
 	@$(ALEMBIC) upgrade head --sql
+
+test: ## Run integration tests against the configured migrated database
+	cd backend && uv run --locked python -m pytest -q
