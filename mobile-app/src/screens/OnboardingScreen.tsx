@@ -2,7 +2,6 @@ import {
   ArrowRight,
   FileCheck2,
   Landmark,
-  Leaf,
   MessageSquareText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,12 +22,14 @@ export function OnboardingScreen({ onGetStarted }: OnboardingScreenProps) {
   return (
     <div className="flex h-full min-h-dvh flex-col justify-between bg-background px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       {/* Brand header */}
-      <header className="flex items-center gap-2">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
-          <Leaf className="size-4.5" strokeWidth={2.25} />
-        </div>
+      <header className="flex items-center gap-2.5">
+        <img
+          src="/logo.png"
+          alt="Kama logo"
+          className="size-8 rounded-lg object-contain"
+        />
         <span className="text-lg font-bold tracking-tight text-foreground">
-          AaySetu
+          Kama
         </span>
       </header>
 
@@ -54,7 +55,7 @@ export function OnboardingScreen({ onGetStarted }: OnboardingScreenProps) {
           />
           <img
             src={onboardingVendor}
-            alt="Small business vendor using AaySetu on smartphone"
+            alt="Small business vendor using Kama on smartphone"
             className="relative z-10 h-full w-auto object-contain object-bottom drop-shadow-sm"
           />
           <div
