@@ -6,7 +6,12 @@ from fastapi.responses import JSONResponse
 
 from app.controllers.auth import router as auth_router
 from app.controllers.banking import router as banking_router
+from app.controllers.beneficiaries import router as beneficiaries_router
+from app.controllers.dashboard import router as dashboard_router
 from app.controllers.health import router as health_router
+from app.controllers.notifications import router as notifications_router
+from app.controllers.statements import router as statements_router
+from app.controllers.users import router as users_router
 from app.core.security import settings
 from app.services.banking import Rejected
 
@@ -15,6 +20,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.web_origin],
     allow_credentials=True,
+    expose_headers=["Content-Disposition"],
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type", "X-Client-Type", "Idempotency-Key"],
 )
@@ -38,6 +44,11 @@ async def validation_error(request: Request, exc: RequestValidationError):
 app.include_router(health_router)
 app.include_router(auth_router)
 app.include_router(banking_router)
+app.include_router(statements_router)
+app.include_router(notifications_router)
+app.include_router(dashboard_router)
+app.include_router(beneficiaries_router)
+app.include_router(users_router)
 
 
 @app.exception_handler(Rejected)
