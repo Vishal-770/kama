@@ -1,96 +1,155 @@
 # Kama
 
-> Cash-flow underwriting, multi-account banking sandbox, Level-2 transaction graph fraud detection, and conversational AI financial guidance for thin-file & MSME borrowers.
+**Cash-Flow Underwriting, Multi-Account Banking Sandbox, Level-2 Graph Fraud Detection & AI Financial Assistant**
+
+Kama is a full-stack banking and credit underwriting platform built for thin-file, gig-economy, and MSME borrowers. Instead of relying solely on traditional credit bureau scores, Kama analyzes multi-account transaction ledgers, 1–2 hop money-flow graphs, conformal income intervals, and real-world obligations to produce transparent, calibrated loan decisions.
 
 **Team (`github-ids`):** `navdeep-r` · `AKASSH-M` · `Frank2006x` · `Vishal-770`
 
 ---
 
-## Architecture
+## Platform Architecture
 
-| Component | Stack | Purpose |
-| --- | --- | --- |
-| [`backend/`](backend/README.md) | FastAPI (MVC), PostgreSQL, SQLAlchemy (async), Alembic, `uv` | Banking sandbox APIs, 12-algorithm underwriting engine, AA simulator, and Ask Kama AI assistant |
-| [`frontend_web/`](frontend_web/README.md) | React 19, TypeScript, Vite, Tailwind CSS v4, shadcn/ui, Recharts | Bank Manager & Underwriting Portal (interactive 1–2 hop transaction graph, 12 algorithm pages, loan queue & custom decisioning) |
-| [`mobile-app/`](mobile-app/) | Tauri v2, React, TypeScript, Tailwind CSS, shadcn/ui (`pnpm`) | Mobile-first banking app (account onboarding, UPI/QR pay & receive, cards, deposits, loans, AA consent, Ask Kama chat) |
-
----
-
-## Bank Sandbox Features
-
-- **Multi-Account Ledger (`A`–`L3`)**: Jan Dhan / BSBDA (`A`), Savings (`B`), Current / MSME (`C` with GSTIN/CIN/Udyam), SHG Group (`D`), Co-op (`E`), Gig / Platform (`F`), Fixed Deposit (`S`), Mutual Fund (`M`), KamaPay Wallet (`W`), Credit Card (`L1`), Overdraft (`L2`), and Microfinance / Working Capital Loan (`L3`).
-- **Payments & Banking Operations**: Internal & external transfers, UPI VPA & dynamic QR generation/scanning, payment requests, cards & statements, BBPS bill payments, NACH / payment mandates, beneficiaries, disputes, and statements.
-- **Account Aggregator (AA) & Alternative Evidence**: Consent lifecycle (`POST /aa/consents` → approve → `GET /aa/fi/fetch/{consent_id}`), platform earnings, merchant settlements, co-op ledgers, peer confirmations, self-declared cash, and bureau tradelines/enquiries.
-- **Population & Fraud Simulator**: `POST /api/v1/sim/population/generate`, `POST /api/v1/sim/fraud/inject`, ledger reconciliation (`reconcile_ledger`), and rich demo seeding ([`backend/scripts/seed_rich_profiles.py`](backend/scripts/seed_rich_profiles.py)).
+| Module | Stack | Role |
+| :--- | :--- | :--- |
+| **Backend API & Engine** ([`backend/`](backend/README.md)) | FastAPI (MVC), PostgreSQL, SQLAlchemy, Alembic | Banking sandbox APIs, Account Aggregator simulator, 12-algorithm underwriting engine, and Ask Kama AI assistant |
+| **Bank Manager Portal** ([`frontend_web/`](frontend_web/README.md)) | React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, Recharts | Loan review queue, custom loan decisioning, interactive 1–2 hop transaction graph, and 12 dedicated algorithm explainability pages |
+| **Mobile Banking App** ([`mobile-app/`](mobile-app/)) | Tauri v2, React, TypeScript, Tailwind CSS, shadcn/ui | Native mobile UI for account onboarding, UPI & QR payments, cards, deposits, loan requests, AA consent, and Ask Kama chat |
 
 ---
 
-## 12-Algorithm Underwriting & Level-2 Graph Engine
+## How the 12-Algorithm Underwriting Engine Works
 
-Located in [`backend/app/engine/`](backend/app/engine/):
+Kama's risk engine runs in **three sequential layers**:
 
-### Layer 1 — Graph Fraud & Telemetry (`composite_fraud_risk`, `0..1`)
-| # | Algorithm | Weight | What It Detects |
-| --- | --- | :---: | --- |
-| **1** | **FlowScope Pass-Through & Fan-In/Out** (*Li et al., AAAI-20*) | **22%** | Rapid 24h inflows immediately swept out (`>= 85–95%`) and mule fan-in/fan-out hubs |
-| **2** | **Temporal Graph Cycles** (*Kim et al., 2024*) | **26%** | Bounded-hop circular round-tripping (`A → B → C → A`, `<= 5` hops, `dt <= 7d`) |
-| **3** | **Level-2 Temporal Line-Graph & PPR Diffusion** (*LAS-GNN + LineMVGNN + AMLPD + CARE-GNN*) | **22%** | 1-hop & 2-hop open layering (`Applicant → Kama Intermediary → External Sink`), `0.45 × rapid_2hop_rate + 0.35 × diffused_ppr_risk + 0.20 × exposure_ratio` |
-| **4** | **MAD Cash-Stuffing & Smurfing Z-Score** | **17%** | Abnormal CDM cash spikes and sub-₹50k structuring right before loan applications |
-| **5** | **Digital Footprint & Telemetry** (*Berg et al., RFS 2020*) | **13%** | Shared devices across persons, untrusted devices, geo-location jumps, late-night (`00–05h`) spikes |
-
-### Layer 2 — Income Reconstruction & Volatility
-6. **Verifiability-Weighted Income Aggregation** — Tier 1 (verified bank/platform/merchant/coop inflows at 100%), Tier 2 (corroborated peer confirmations at 65%–100%), Tier 3 (self-declared cash capped at `35%` of Tier 1).
-7. **Empirical Bayes Hierarchical Shrinkage** (*Yu & Moyeed JRSS-A*) — Blends observed monthly mean with cohort priors (`occupation_tag`, `income_pattern`) for thin-file applicants.
-8. **Conformalized Quantile Regression (CQR)** (*Romano et al., NeurIPS 2019*) — Distribution-free `[Q20, Q80]` income bounds and Income Stability Index (`ISI`).
-9. **Non-Exchangeable Adaptive Conformal** (*Barber et al., 2023*) — Exponentially decayed monthly weights to compute the conservative **Lean-Month Floor**.
-10. **Household Consumption Regularity** (*Lee, Yang & Anderson*) — Essential vs. discretionary spend stability across MCCs.
-
-### Layer 3 — Network & Final Scorecard (`0..100` + Calibrated PD)
-11. **Social & SHG Network Centrality** (*Óskarsdóttir et al., 2019*) — SHG membership, peer links, active UPI circles, and counterparty diversity (`+8.0 pts max`).
-12. **FinRegLab Cash-Flow Scorecard + Isotonic Calibrated PD** — Base `52.0` + stability (`+18`), liquidity ADB cushion (`+12`), consumption (`+10`), network (`+8`), full KYC (`+6`), verified active GSTIN (`+6`), minus `45 × composite_fraud_risk`, `FOIR_lean`, failed NACH (`-7.5` each), DPD (`-28 max`), overdue cards (`-10` each), open identity conflicts (`-22` each), and excess enquiries.
-    - **Hard Reject Gates**: `composite_fraud_risk >= 0.45`, `open_conflicts > 0`, or `max_dpd >= 30`.
-    - **Decision Grades**: `>= 82` → **A (`APPROVE`)**, `>= 58` → **B (`CONDITIONAL_APPROVE`)**, `< 58` → **C**.
+1. **Layer 1 — Graph Fraud & Behavioral Forensics (5 Algorithms):** Detects money laundering, circular round-tripping, 2-hop mule layering, cash stuffing, and device anomalies. Produces a **Composite Fraud Risk (`0.0` – `1.0`)**.
+2. **Layer 2 — Income Reconstruction & Volatility (5 Algorithms):** Purifies multi-source inflows and estimates a conservative **Lean-Month Income Floor** with finite-sample uncertainty bounds.
+3. **Layer 3 — Network Centrality & Final Scorecard (2 Algorithms):** Combines social/SHG resilience, liquidity cushion, obligations, and Layer-1 fraud risk into a **0–100 Credit Score**, **Isotonic Calibrated Probability of Default (PD)**, and final decision.
 
 ---
 
-## Ask Kama AI Assistant
+### Layer 1: Graph Fraud & Telemetry (`composite_fraud_risk`)
 
-- **Endpoints**: `/api/v1/assistant/chat` (`POST`, `GET`, `DELETE`) and `/api/v1/assistant/preferences` (`GET`, `PUT`, `DELETE`) in [`backend/app/controllers/assistant.py`](backend/app/controllers/assistant.py).
-- **Capabilities**: Conversational financial guidance with persistent chat history, retry idempotency, and **FinMemory** user preferences (`occupation`, `financial_goal`, `preferred_language`).
+Each algorithm outputs a normalized risk score in `[0, 1]`. Layer 1 combines them into a single `composite_fraud_risk` score:
+
+$$\text{Composite Fraud Risk} = \min\Big(1.0,\; 0.26 A_2 + 0.22 A_1 + 0.22 A_3 + 0.17 A_4 + 0.13 A_5\Big)$$
+
+#### 1. FlowScope Pass-Through & Fan-In/Out — **22% weight**
+* **Research Basis:** Li et al. (*AAAI-20*) — *"FlowScope: Spotting Money Laundering Based on Graphs"*
+* **What It Catches:** Mule accounts that receive bulk inflows and immediately sweep out 85%–95%+ of the funds within 24 hours, as well as suspicious fan-in/fan-out concentration across counterparties.
+* **Why It Matters:** Traditional balance snapshots miss pass-through mules because money enters and exits the same day.
+
+#### 2. Temporal Graph Cycles — **26% weight**
+* **Research Basis:** Kim et al. (*arXiv:2403.18731, 2024*) — *"Temporal Graph Networks for Graph Anomaly Detection in Financial Networks"*
+* **What It Catches:** Circular round-tripping (`A → B → C → A`) within `<= 5` hops and `<= 7` days, ordered strictly by transaction timestamps.
+* **Why It Matters:** Borrowers or rings sometimes inflate apparent turnover by bouncing the same funds through accomplices and back to themselves before applying for a loan.
+
+#### 3. Level-2 Temporal Line-Graph & PPR Diffusion — **22% weight**
+* **Research Basis:** *LAS-GNN + LineMVGNN + AMLPD + CARE-GNN* (1–2 Hop Neighborhood & Personalized PageRank Diffusion)
+* **What It Catches:** Open 2-hop layering (`Applicant → Kama Intermediary → External Exit Sink`) where funds do not return to the applicant directly, so 1-hop cycle detectors miss them.
+* **How It Scores:** Combines three Level-2 signals:
+  $$\text{Score} = 0.45 \times (\text{Rapid 2-Hop Layering Rate}) + 0.35 \times (\text{PPR Diffused Risk}) + 0.20 \times (\text{Suspect Neighbor Exposure})$$
+
+#### 4. MAD Cash-Stuffing & Smurfing Z-Score — **17% weight**
+* **Method:** Robust Median Absolute Deviation (MAD) anomaly detection on Cash Deposit Machine (CDM) & agent deposits.
+* **What It Catches:** Sudden pre-loan cash-deposit spikes and structured sub-₹50,000 deposits designed to artificially pad bank balances or evade PAN reporting thresholds.
+
+#### 5. Digital Footprint & Telemetry Anomaly — **13% weight**
+* **Research Basis:** Berg, Burg, Gombović, & Puri (*Review of Financial Studies, 2020*) — *"Credit Scoring using Digital Footprints"*
+* **What It Catches:** Multiple people logging in from the same device, untrusted devices, impossible geo-location jumps across transactions, and abnormal late-night (`00:00–05:00`) activity ratios.
 
 ---
 
-## Local Setup & Development
+### Layer 2: Income Reconstruction & Volatility
 
-### 1. Database & Backend (`make setup` / `make dev`)
-With Docker Compose, `uv`, OpenSSL, and `make` installed:
+#### 6. Verifiability-Weighted Income Aggregation
+* **What It Does:** Aggregates monthly inflows by source credibility rather than treating all credits equally:
+  * **Tier 1 (100% weight):** Verified bank credits, gig platform earnings, merchant settlements (cross-checked with GST), and co-op ledgers.
+  * **Tier 2 (65%–100% weight):** Peer/customer confirmations (full weight when matched to a ledger transaction, 65% when peer-confirmed).
+  * **Tier 3 (Capped at 35% of Tier 1):** Self-declared cash income, preventing unverified cash claims from inflating borrowing capacity.
+
+#### 7. Empirical Bayes Hierarchical Shrinkage
+* **Research Basis:** Yu & Moyeed (*Journal of the Royal Statistical Society: Series A*)
+* **What It Does:** Thin-file applicants with only 1–3 months of history are shrunk toward cohort priors grouped by occupation and income pattern, preventing noisy early months from over- or under-estimating true earning power.
+
+#### 8. Conformalized Quantile Regression (CQR)
+* **Research Basis:** Romano, Patterson, & Candès (*NeurIPS 2019*)
+* **What It Does:** Produces distribution-free `[Q20, Q80]` income prediction intervals and the **Income Stability Index (ISI)**, adapting interval width automatically between steady salaried earners and seasonal workers.
+
+#### 9. Non-Exchangeable Adaptive Conformal Inference
+* **Research Basis:** Barber, Candès, Ramdas, & Tibshirani (*The Annals of Statistics, 2023*)
+* **What It Does:** Applies exponentially decayed time weights so recent months carry higher influence than older months, yielding a conservative **Lean-Month Income Floor** resilient to seasonality and income shocks.
+
+#### 10. Household Consumption Regularity
+* **Research Basis:** Lee, Yang, & Anderson (*Management Science*)
+* **What It Does:** Measures spending consistency across essential merchant categories (groceries, utilities, pharmacy, fuel) versus discretionary spikes—revealing household cash-flow resilience before delinquencies appear.
+
+---
+
+### Layer 3: Network Centrality & Final Scorecard
+
+#### 11. Social & SHG Network Centrality
+* **Research Basis:** Óskarsdóttir et al. (*Applied Soft Computing, 2019*)
+* **What It Does:** Evaluates Self-Help Group (SHG) participation, verified peer links, active UPI Circle delegations, and counterparty diversity to reward community-anchored thin-file borrowers (up to `+8.0` points).
+
+#### 12. FinRegLab Cash-Flow Scorecard + Isotonic Calibrated PD
+* **Research Basis:** FinRegLab Empirical Cash-Flow Underwriting Research (*2019–2023*)
+* **How the Final `0–100` Score Is Computed:**
+  * **Base Score:** `52.0`
+  * **Positive Additions:** Income Stability (`+18.0 max`), Liquid Balance ADB Cushion (`+12.0 max`), Consumption Regularity (`+10.0 max`), Network Centrality (`+8.0 max`), Full KYC (`+6.0`), Verified Active GSTIN (`+6.0`).
+  * **Risk Deductions:**
+    * Layer-1 Composite Fraud Risk: `−45.0 × composite_fraud_risk` (up to `−45.0` pts)
+    * Lean-Month Obligation Ratio (`FOIR_lean`): `−8.0` if `> 35%`, `−18.0` if `> 55%`
+    * Failed NACH / Auto-Debits: `−7.5` per bounce
+    * Delinquent Loan DPD: up to `−28.0` pts
+    * Overdue Credit Card Statements: `−10.0` each
+    * Open Identity / GSTIN-PAN Conflicts: `−22.0` each
+    * Excess Bureau Enquiries: `−3.5` per enquiry above 2
+* **Hard Reject Gates:** Any applicant with `composite_fraud_risk >= 0.45`, any open identity conflict, or `max_dpd >= 30` is automatically **`REJECT`** regardless of score.
+* **Decision Grades:** `>= 82` → **Grade A (`APPROVE`)**, `>= 58` → **Grade B (`CONDITIONAL_APPROVE`)**, `< 58` → **Grade C**. The final score is mapped to a **Calibrated Probability of Default (PD)** via monotonic isotonic calibration.
+
+---
+
+## Bank Sandbox & AI Capabilities
+
+* **12 Account Types (`A`–`L3`):** Jan Dhan (`A`), Savings (`B`), Current / MSME (`C` with GSTIN/CIN/Udyam), SHG (`D`), Co-op (`E`), Gig Platform (`F`), Fixed Deposit (`S`), Mutual Fund (`M`), KamaPay Wallet (`W`), Credit Card (`L1`), Overdraft (`L2`), and Loan (`L3`).
+* **Full Banking Flows:** UPI & dynamic QR generation/scanning, internal & external transfers, payment requests, BBPS bill payments, cards & statements, NACH mandates, disputes, and Account Aggregator (AA) consent & FI data fetch.
+* **Ask Kama AI Assistant:** Conversational financial advisor with persistent chat history, retry idempotency, and **FinMemory** user preferences (occupation, financial goal, preferred language).
+* **Population & Fraud Simulator:** Synthetic population generator, 15-pattern fraud injector, ledger reconciliation checks, and rich multi-hop demo profiles (`arjun_enterprise`, `meera_hybrid`, `kabir_fraud`).
+
+---
+
+## Quick Start
+
+### 1. Database & Backend API
+Requires Docker Compose, `uv`, OpenSSL, and `make`.
 
 ```bash
-make setup   # Creates .env if missing, syncs Python deps, starts PostgreSQL, runs Alembic migrations
-make dev     # Starts FastAPI development server on http://127.0.0.1:8000
+make setup   # Creates .env, installs Python deps, starts PostgreSQL, runs migrations
+make dev     # Starts FastAPI on http://127.0.0.1:8000
 ```
 
-- **PostgreSQL**: `make db-up`, `make db-shell`, `make db-down`, and `make db-clear CONFIRM=yes` (permanently wipes all app data while keeping schema). Default connection: `kama@127.0.0.1:5432/kama`.
-- **Seed Rich Demo Profiles** (`arjun_enterprise`, `meera_hybrid`, `kabir_fraud` with 140–176 Level-2 transactions each):
-  ```bash
-  cd backend && uv run python -m scripts.seed_rich_profiles
-  ```
-- See the [backend guide](backend/README.md) for API conventions and migrations.
+Seed the three rich multi-hop demo profiles (with 140–176 Level-2 transactions each):
 
-### 2. Admin & Underwriting Web Portal (`frontend_web/`)
+```bash
+cd backend && uv run python -m scripts.seed_rich_profiles
+```
+
+Other helpful database commands: `make db-up`, `make db-shell`, `make db-down`, and `make db-clear CONFIRM=yes` (permanently clears all app data while preserving the schema). See the [Backend Guide](backend/README.md) for API conventions.
+
+### 2. Bank Manager & Underwriting Portal
 ```bash
 cd frontend_web
 pnpm install
-pnpm dev      # Runs Vite dev server (default http://localhost:5173)
-pnpm build    # Type-checks and builds production SPA into dist/
+pnpm dev      # Runs Vite dev server on http://localhost:5173
+pnpm build    # Type-checks and builds production bundle
 ```
-Configure `VITE_API_BASE_URL` in `frontend_web/.env` (see [`frontend_web/.env.example`](frontend_web/.env.example)).
 
-### 3. Mobile App (`mobile-app/`)
+### 3. Mobile Banking App
 ```bash
 cd mobile-app
 pnpm install
-pnpm dev          # Web/mobile viewport preview
-pnpm tauri dev    # Tauri v2 desktop/mobile shell
-pnpm build        # TypeScript & Vite production check
+pnpm dev          # Mobile viewport preview
+pnpm tauri dev    # Tauri v2 native app
+pnpm build        # Production build check
 ```
