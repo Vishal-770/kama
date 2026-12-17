@@ -90,7 +90,7 @@ async def pay_payment_request(
     fingerprint = sha256(
         f"{request_id}:{body.model_dump_json()}".encode()
     ).hexdigest()
-    operation = "payment_request_pay"
+    operation = "pay_req_pay"
     identity = (actor, operation, key)
     await db.execute(
         insert(IdempotencyKey)

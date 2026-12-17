@@ -53,7 +53,7 @@ async def create_external_transfer(
     db: AsyncSession, actor: str, key: str, body: ExternalTransferCreate
 ):
     fingerprint = sha256(body.model_dump_json().encode()).hexdigest()
-    operation = "external_transfer"
+    operation = "ext_transfer"
     identity = (actor, operation, key)
     await db.execute(
         insert(IdempotencyKey)

@@ -79,7 +79,7 @@ async def set_transaction_pin(db: AsyncSession, actor: str, body: PinSet) -> Pin
             existing.failed_attempts += 1
             if existing.failed_attempts >= MAX_PIN_ATTEMPTS:
                 existing.locked_until = now + timedelta(minutes=LOCKOUT_MINUTES)
-            audit(db, actor, "transaction_pin_set", None, "rejected")
+            audit(db, actor, "transaction_pin_set", 0, "rejected")
             await db.commit()
             raise Rejected(403, "Invalid current transaction PIN")
         existing.pin_hash = await run_in_threadpool(passwords.hash, body.pin)
@@ -97,7 +97,7 @@ async def set_transaction_pin(db: AsyncSession, actor: str, body: PinSet) -> Pin
             updated_at=now,
         )
         db.add(record)
-    audit(db, actor, "transaction_pin_set")
+    audit(db, actor, "transaction_pin_set", 0)
     await db.commit()
     return PinStatus(
         has_pin=True,
@@ -163,7 +163,7 @@ async def create_challenge(
         created_at=now,
     )
     db.add(challenge)
-    audit(db, actor, "challenge_create")
+    audit(db, actor, "challenge_create", 0)
     await db.commit()
     await db.refresh(challenge)
     return challenge
@@ -184,7 +184,7 @@ async def verify_challenge(
         raise Rejected(409, "Challenge is no longer pending")
     if challenge.expires_at <= now:
         challenge.status = "expired"
-        audit(db, actor, "challenge_verify", None, "expired")
+        audit(db, actor, "challenge_verify", 0, "expired")
         await db.commit()
         raise Rejected(409, "Challenge expired")
 
@@ -202,7 +202,7 @@ async def verify_challenge(
         if pin_record.failed_attempts >= MAX_PIN_ATTEMPTS:
             pin_record.locked_until = now + timedelta(minutes=LOCKOUT_MINUTES)
         challenge.status = "failed"
-        audit(db, actor, "challenge_verify", None, "rejected")
+        audit(db, actor, "challenge_verify", 0, "rejected")
         await db.commit()
         raise Rejected(403, "Invalid transaction PIN")
 
@@ -210,7 +210,7 @@ async def verify_challenge(
     pin_record.locked_until = None
     challenge.status = "verified"
     challenge.verified_at = now
-    audit(db, actor, "challenge_verify")
+    audit(db, actor, "challenge_verify", 0)
     await db.commit()
     await db.refresh(challenge)
     return challenge
