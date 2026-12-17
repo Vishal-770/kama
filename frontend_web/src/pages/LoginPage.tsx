@@ -93,6 +93,16 @@ export function LoginPage() {
   function fillSandboxCredentials() {
     setEmail("admin@kama.in");
     setPassword("Admin@1234");
+    setRole("PLATFORM_ADMIN");
+    setEmailError("");
+    setPasswordError("");
+    setErrorMessage("");
+  }
+
+  function fillManagerCredentials() {
+    setEmail("manager@kama.bank");
+    setPassword("Manager@1234");
+    setRole("INSTITUTIONAL_REVIEWER");
     setEmailError("");
     setPasswordError("");
     setErrorMessage("");
@@ -338,14 +348,24 @@ export function LoginPage() {
                 <span className="size-1.5 rounded-full bg-emerald-600" />
                 Sandbox access utility
               </div>
-              <button
-                type="button"
-                onClick={fillSandboxCredentials}
-                className="flex min-h-9 w-full items-center justify-between gap-3 rounded-md border border-slate-200 px-3 text-left text-[11px] font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
-              >
-                <span>Fill Sandbox Admin Credentials</span>
-                <Check size={15} strokeWidth={1.8} />
-              </button>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={fillManagerCredentials}
+                  className="flex min-h-9 w-full items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50/50 px-3 text-left text-[11px] font-medium text-emerald-800 transition hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                >
+                  <span>Fill Bank Manager (manager@kama.bank)</span>
+                  <Check size={15} strokeWidth={1.8} />
+                </button>
+                <button
+                  type="button"
+                  onClick={fillSandboxCredentials}
+                  className="flex min-h-9 w-full items-center justify-between gap-3 rounded-md border border-slate-200 px-3 text-left text-[11px] font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+                >
+                  <span>Fill Platform Admin (admin@kama.in)</span>
+                  <Check size={15} strokeWidth={1.8} />
+                </button>
+              </div>
             </div>
           </div>
 

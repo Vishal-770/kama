@@ -14,6 +14,7 @@ from app.models import (
     Instrument,
     Investment,
     Loan,
+    LoanApplication,
     LoanSchedule,
     PersonLink,
     SelfDeclaredCash,
@@ -334,6 +335,62 @@ async def apply_loan(body: LoanApply, current: Current, db: DB):
         rate_bps=body.rate_bps,
     )
     return {"id": loan.id, "loan_account_id": loan.loan_account_id, "emi_amount": loan.emi_amount, "outstanding": loan.outstanding, "status": loan.status}
+
+
+@router.post("/loans/requests", status_code=201)
+async def create_loan_request(body: LoanApply, current: Current, db: DB):
+    """Submit a loan request from mobile app for Bank Manager review & 12-algo underwriting."""
+    p = await found_svc.get_or_create_person(db, current.username)
+    await owned(db, current.username, body.disbursal_account_id)
+    now = clock.now()
+    app_id = found_svc.deterministic_id("lreq", f"{p.id}:{now.timestamp()}:{body.principal}")
+    req = LoanApplication(
+        id=app_id,
+        person_id=p.id,
+        username=current.username,
+        disbursal_account_id=body.disbursal_account_id,
+        loan_type=body.loan_type,
+        requested_amount_paise=body.principal,
+        tenure_months=body.tenure_months,
+        purpose=f"{body.loan_type.replace('_', ' ').title()} request",
+        status="pending",
+    )
+    db.add(req)
+    await db.commit()
+    return {
+        "id": req.id,
+        "status": req.status,
+        "loan_type": req.loan_type,
+        "requested_amount_paise": req.requested_amount_paise,
+        "tenure_months": req.tenure_months,
+        "created_at": req.created_at,
+    }
+
+
+@router.get("/loans/requests")
+async def list_my_loan_requests(current: Current, db: DB):
+    p = await found_svc.get_or_create_person(db, current.username)
+    rows = list(
+        await db.scalars(
+            select(LoanApplication)
+            .where(LoanApplication.person_id == p.id)
+            .order_by(LoanApplication.created_at.desc())
+        )
+    )
+    return [
+        {
+            "id": r.id,
+            "loan_type": r.loan_type,
+            "requested_amount_paise": r.requested_amount_paise,
+            "sanctioned_amount_paise": r.sanctioned_amount_paise,
+            "tenure_months": r.tenure_months,
+            "status": r.status,
+            "loan_id": r.loan_id,
+            "manager_notes": r.manager_notes,
+            "created_at": r.created_at,
+        }
+        for r in rows
+    ]
 
 
 @router.get("/loans")

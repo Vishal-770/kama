@@ -4,6 +4,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.controllers.admin import router as admin_router
 from app.controllers.assistant import router as assistant_router
 from app.controllers.auth import router as auth_router
 from app.controllers.banking import router as banking_router
@@ -85,6 +86,7 @@ app.include_router(income_router)
 app.include_router(assistant_router)
 app.include_router(v3_banking_router)
 app.include_router(v3_sim_router)
+app.include_router(admin_router)
 
 
 @app.exception_handler(Rejected)

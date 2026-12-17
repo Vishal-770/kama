@@ -64,6 +64,17 @@ export function WealthAndCreditScreen({ back }: { back: () => void }) {
 
   const [accounts, setAccounts] = useState<AccountInfo[]>([]);
   const [loans, setLoans] = useState<LoanRow[]>([]);
+  const [loanRequests, setLoanRequests] = useState<
+    {
+      id: string;
+      loan_type: string;
+      requested_amount_paise: number;
+      sanctioned_amount_paise: number | null;
+      tenure_months: number;
+      status: string;
+      manager_notes: string | null;
+    }[]
+  >([]);
   const [deposits, setDeposits] = useState<DepositRow[]>([]);
   const [investments, setInvestments] = useState<InvestmentRow[]>([]);
 
@@ -86,9 +97,10 @@ export function WealthAndCreditScreen({ back }: { back: () => void }) {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [accs, ls, ds, invs] = await Promise.all([
+      const [accs, ls, lreqs, ds, invs] = await Promise.all([
         apiRequest<AccountInfo[]>("/accounts"),
         apiRequest<LoanRow[]>("/loans"),
+        apiRequest<typeof loanRequests>("/loans/requests").catch(() => []),
         apiRequest<DepositRow[]>("/deposits/list"),
         apiRequest<InvestmentRow[]>("/investments"),
       ]);
@@ -98,6 +110,7 @@ export function WealthAndCreditScreen({ back }: { back: () => void }) {
         setSelectedAccountId(String(active[0].id));
       }
       setLoans(ls);
+      setLoanRequests(lreqs);
       setDeposits(ds);
       setInvestments(invs);
     } catch (err) {
@@ -126,7 +139,7 @@ export function WealthAndCreditScreen({ back }: { back: () => void }) {
     }
     setBusy(true);
     try {
-      await apiRequest("/loans/apply", {
+      await apiRequest("/loans/requests", {
         method: "POST",
         body: {
           disbursal_account_id: Number(selectedAccountId),
@@ -135,7 +148,7 @@ export function WealthAndCreditScreen({ back }: { back: () => void }) {
           tenure_months: Number(tenureMonths) || 12,
         },
       });
-      toast.success("Loan disbursed to your account.");
+      toast.success("Loan request sent to Bank Manager for review.");
       setAmountRupees("");
       setLoanDrawer(false);
       await loadAll();
@@ -270,8 +283,36 @@ export function WealthAndCreditScreen({ back }: { back: () => void }) {
                 disabled={!accounts.length}
                 onClick={() => setLoanDrawer(true)}
               >
-                <Plus className="size-4" /> Apply for Sandbox Loan
+                <Plus className="size-4" /> Request Loan Review
               </Button>
+              {loanRequests.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Recent Loan Requests
+                  </p>
+                  {loanRequests.map((req) => (
+                    <Card key={req.id} className="border-border bg-card">
+                      <CardContent className="flex items-center justify-between gap-2 p-3.5">
+                        <div>
+                          <p className="text-sm font-medium capitalize text-foreground">
+                            {req.loan_type.replace(/_/g, " ")} · {formatPaise(req.requested_amount_paise)}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {req.tenure_months}m
+                            {req.sanctioned_amount_paise
+                              ? ` · Sanctioned: ${formatPaise(req.sanctioned_amount_paise)}`
+                              : ""}
+                            {req.manager_notes ? ` · ${req.manager_notes}` : ""}
+                          </p>
+                        </div>
+                        <Badge variant="secondary" className="capitalize">
+                          {req.status}
+                        </Badge>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
               {loans.length === 0 ? (
                 <Card className="border-border bg-card">
                   <CardContent className="py-6 text-center text-sm text-muted-foreground">
