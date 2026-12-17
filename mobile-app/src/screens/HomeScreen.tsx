@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/sheet";
 import { MobileTopBar } from "@/components/mobile/MobileTopBar";
 import { useAuth } from "@/context/AuthContext";
+import { GpayActivity } from "@/features/gpay/GpayActivity";
 import { apiRequest, ApiError } from "@/lib/api";
 import { formatPaise, formatShortDate } from "@/lib/money";
 import type {
@@ -319,6 +320,8 @@ export function HomeScreen({
             })
           )}
         </section>
+
+        <GpayActivity />
       </main>
 
       {/* Monthly Spending Breakdown Bottom Sheet */}
