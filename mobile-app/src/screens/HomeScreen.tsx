@@ -150,7 +150,7 @@ export function HomeScreen({
         )}
 
         {/* Neobank Balance Card */}
-        <Card className="kama-balance relative overflow-hidden border-0 bg-primary py-5 text-primary-foreground shadow-sm">
+        <Card className="relative overflow-hidden border-0 bg-primary py-5 text-primary-foreground shadow-sm">
           <CardContent className="space-y-4 px-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -249,12 +249,12 @@ export function HomeScreen({
           ))}
         </section>
 
-        {Boolean(pending.data?.length || mandates.data?.length) && <div className="bank-actions">
-          {Boolean(pending.data?.length) && <Button variant="outline" onClick={() => onService("requests")}>{pending.data?.length} pending requests</Button>}
-          {Boolean(mandates.data?.length) && <Button variant="outline" onClick={() => onService("mandates")}>{mandates.data?.length} active mandates</Button>}
+        {Boolean(pending.data?.length || mandates.data?.length) && <div className="flex flex-wrap gap-2">
+          {Boolean(pending.data?.length) && <Button variant="outline" className="h-11 rounded-xl" onClick={() => onService("requests")}>{pending.data?.length} pending requests</Button>}
+          {Boolean(mandates.data?.length) && <Button variant="outline" className="h-11 rounded-xl" onClick={() => onService("mandates")}>{mandates.data?.length} active mandates</Button>}
         </div>}
 
-        <div className="bank-actions">
+        <div className="flex flex-wrap gap-2">
           <Button variant="ghost" onClick={() => onService("insights")}>View cash-flow insights</Button>
           {spending && <Button variant="ghost" onClick={() => setInsightsOpen(true)}>Spending summary</Button>}
         </div>

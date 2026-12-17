@@ -47,9 +47,9 @@ export function OnboardingScreen({ onGetStarted, onSignIn }: OnboardingScreenPro
 
       </section>
 
-      <div className="bank-stack">
-        <Button type="button" onClick={onGetStarted}>Get started <ArrowRight size={18} /></Button>
-        <Button type="button" variant="ghost" onClick={onSignIn}>Sign in</Button>
+      <div className="flex flex-col gap-3">
+        <Button type="button" className="h-12 rounded-xl" onClick={onGetStarted}>Get started <ArrowRight size={18} /></Button>
+        <Button type="button" variant="ghost" className="h-11 rounded-xl" onClick={onSignIn}>Sign in</Button>
       </div>
     </div>
   );

@@ -426,7 +426,7 @@ export function AccountsScreen({ initialAction, onBack, onDetails }: {
           <SheetHeader className="text-left">
             <SheetTitle>Open INR Account</SheetTitle>
           </SheetHeader>
-          {error && <p role="alert" className="bank-error">{error}</p>}
+          {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
           <form onSubmit={handleOpenAccount} className="mt-4 space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="acc-nick" className="text-xs">
@@ -472,7 +472,7 @@ export function AccountsScreen({ initialAction, onBack, onDetails }: {
             </SheetTitle>
           </SheetHeader>
 
-          {error && <p role="alert" className="bank-error">{error}</p>}
+          {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
           {actionType === "statements" ? (
             <div className="mt-4 space-y-3">
               <div className="flex items-center gap-2">
@@ -492,9 +492,9 @@ export function AccountsScreen({ initialAction, onBack, onDetails }: {
                   </button>
                 ))}
               </div>
-              <div className="bank-stack">
-                <label>From date<input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} /></label>
-                <label>To date<input type="date" value={toDate} min={fromDate} onChange={e => setToDate(e.target.value)} /></label>
+              <div className="flex flex-col gap-3">
+                <label className="flex flex-col gap-1.5 text-sm font-medium">From date<input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} className="h-11 w-full rounded-xl border border-input bg-background px-3 text-base" /></label>
+                <label className="flex flex-col gap-1.5 text-sm font-medium">To date<input type="date" value={toDate} min={fromDate} onChange={e => setToDate(e.target.value)} className="h-11 w-full rounded-xl border border-input bg-background px-3 text-base" /></label>
               </div>
               <Button
                 type="button"
@@ -583,14 +583,14 @@ export function AccountsScreen({ initialAction, onBack, onDetails }: {
                 {isSubmitting ? "Processing..." : "Confirm"}
               </Button>
             </form>
-            {(actionType === "deposit" || actionType === "withdraw") && <section className="bank-stack">
-              <h3>Simulated cash history</h3>
+            {(actionType === "deposit" || actionType === "withdraw") && <section className="mt-4 flex flex-col gap-3">
+              <h3 className="text-sm font-semibold">Simulated cash history</h3>
               {!cashHistory.data ? <LoadState error={cashHistory.error} reload={cashHistory.reload} /> :
-                <ul className="bank-list">{cashHistory.data.items.map(row =>
-                  <li key={row.id}>{dateTime(row.created_at)} <strong>{formatPaise(row.amount)}</strong></li>
-                )}{cashHistory.data.items.length === 0 && <li>No cash movements yet.</li>}</ul>}
-              {cashHistory.data?.next_cursor != null && <Button onClick={() => setCashCursor(cashHistory.data?.next_cursor ?? undefined)}>Older movements</Button>}
-              {cashCursor && <Button onClick={() => setCashCursor(undefined)}>Latest movements</Button>}
+                <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">{cashHistory.data.items.map(row =>
+                  <li key={row.id} className="flex items-center justify-between py-2.5">{dateTime(row.created_at)} <strong className="tabular-nums">{formatPaise(row.amount)}</strong></li>
+                )}{cashHistory.data.items.length === 0 && <li className="py-2.5 text-muted-foreground">No cash movements yet.</li>}</ul>}
+              {cashHistory.data?.next_cursor != null && <Button variant="outline" className="h-11 rounded-xl" onClick={() => setCashCursor(cashHistory.data?.next_cursor ?? undefined)}>Older movements</Button>}
+              {cashCursor && <Button variant="ghost" className="h-11 rounded-xl" onClick={() => setCashCursor(undefined)}>Latest movements</Button>}
             </section>}
             </>
           )}
@@ -606,15 +606,15 @@ export function AccountDetails({ id, back, history }: { id: number; back: () => 
   const balance = useBankData<{ balance: number; currency: string }>(`/accounts/${id}/balance`);
   return <Screen title="Account details" back={back}>
     {!account.data || !balance.data ? <LoadState error={account.error ?? balance.error} reload={() => { account.reload(); balance.reload(); }} /> :
-      <div className="bank-stack">
-        <div className="bank-result"><span>{account.data.nickname ?? "Kama INR"}</span><strong>{formatPaise(balance.data.balance)}</strong></div>
-        <dl className="bank-details">
-          <div><dt>Account number</dt><dd>{account.data.account_number}</dd></div>
-          <div><dt>Currency</dt><dd>{balance.data.currency}</dd></div>
-          <div><dt>Status</dt><dd>{account.data.status}</dd></div>
-          <div><dt>Opened</dt><dd>{dateTime(account.data.created_at)}</dd></div>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1 py-2"><span className="text-sm text-muted-foreground">{account.data.nickname ?? "Kama INR"}</span><strong className="text-3xl font-bold tabular-nums">{formatPaise(balance.data.balance)}</strong></div>
+        <dl className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">
+          <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Account number</dt><dd className="font-mono font-semibold">{account.data.account_number}</dd></div>
+          <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Currency</dt><dd className="font-semibold">{balance.data.currency}</dd></div>
+          <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Status</dt><dd className="font-semibold capitalize">{account.data.status}</dd></div>
+          <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Opened</dt><dd className="font-semibold">{dateTime(account.data.created_at)}</dd></div>
         </dl>
-        <Button variant="outline" onClick={history}>Account activity</Button>
+        <Button variant="outline" className="h-11 rounded-xl" onClick={history}>Account activity</Button>
       </div>}
   </Screen>;
 }

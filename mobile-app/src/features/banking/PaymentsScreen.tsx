@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Droplet, Flame, Globe, Lightbulb, Phone, Tv } from "lucide-react";
+import { ConfirmDrawer } from "@/components/mobile/ConfirmDrawer";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/api";
 import { formatPaise } from "@/lib/money";
 import type { AccountInfo, Page, Recipient, TransferInfo } from "@/types/api";
 import type { BillPaymentInfo, BillerInfo, ExternalTransferInfo, IfscDetails, MandateInfo, PaymentRequestInfo } from "@/types/banking";
-import { AccountSelect, ActionForm, AmountField, LoadState, Screen, accountLabel, amountFrom, dateTime, errorText, notifyBankingChange, textField, useBankData } from "./controls";
+import { AccountSelect, ActionForm, AmountField, LoadState, Screen, accountLabel, amountFrom, dateTime, errorText, fieldClassName, notifyBankingChange, textField, useBankData } from "./controls";
 import { PaymentReview, type Payment } from "./PaymentReview";
 
 // These sandbox limits come from backend/app/services/external_transfers.py.
@@ -55,14 +57,14 @@ function Bills({ accounts, review }: WorkspaceProps) {
   const billers = useBankData<BillerInfo[]>(category ? `/bills/billers?category=${category}` : null);
   const payments = useBankData<BillPaymentInfo[]>("/bills/payments");
   const biller = billers.data?.find(item => item.biller_id === id);
-  return <div className="bank-stack">
-    <p className="bank-muted">Utility payments are simulated in Kama.</p>
-    <div className="bank-actions">{categories.map(({ value, label, icon: Icon }) =>
-      <Button variant={category === value ? "default" : "outline"} aria-pressed={category === value}
-        key={value} onClick={() => { setCategory(value); setId(""); }}><Icon /> {label}</Button>
+  return <div className="flex flex-col gap-4">
+    <p className="text-sm text-muted-foreground">Utility payments are simulated in Kama.</p>
+    <div className="flex flex-wrap gap-2">{categories.map(({ value, label, icon: Icon }) =>
+      <Button className="h-11 rounded-xl" variant={category === value ? "default" : "outline"} aria-pressed={category === value}
+        key={value} onClick={() => { setCategory(value); setId(""); }}><Icon className="size-4" /> {label}</Button>
     )}</div>
-    {category && (!billers.data ? <LoadState error={billers.error} reload={billers.reload} /> : billers.data.length === 0 ? <p>No billers in this category.</p> :
-      <label>Biller<select aria-label="Biller" value={id} onChange={event => setId(event.target.value)}>
+    {category && (!billers.data ? <LoadState error={billers.error} reload={billers.reload} /> : billers.data.length === 0 ? <p className="text-sm text-muted-foreground">No billers in this category.</p> :
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Biller<select aria-label="Biller" value={id} onChange={event => setId(event.target.value)} className={fieldClassName}>
         <option value="">Choose a biller</option>
         {billers.data.map(item => <option key={item.biller_id} value={item.biller_id}>{item.name}</option>)}
       </select></label>)}
@@ -79,16 +81,16 @@ function Bills({ accounts, review }: WorkspaceProps) {
       });
     }}>
       <AccountSelect accounts={accounts} label="Pay from" />
-      <label>Customer identifier<input required name="consumer" minLength={4} maxLength={64} placeholder={biller.sample_consumer_id} /></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Customer identifier<input required name="consumer" minLength={4} maxLength={64} placeholder={biller.sample_consumer_id} className={fieldClassName} /></label>
       <AmountField />
-      <p className="bank-muted">Accepted amounts {formatPaise(biller.min_amount)} to {formatPaise(biller.max_amount)}.</p>
+      <p className="text-xs text-muted-foreground">Accepted amounts {formatPaise(biller.min_amount)} to {formatPaise(biller.max_amount)}.</p>
     </ActionForm>}
-    <h2>Bill payments</h2>
+    <h2 className="pt-2 text-lg font-semibold">Bill payments</h2>
     {!payments.data ? <LoadState error={payments.error} reload={payments.reload} /> :
-      <ul className="bank-list">{payments.data.map(row => <li key={row.id}>
-        <div><strong>{row.biller_name}</strong><p>{dateTime(row.created_at)}</p><p>BBPS {row.reference_number}</p></div>
-        <div><strong>{formatPaise(row.amount)}</strong><p>{row.status}</p></div>
-      </li>)}{!payments.data.length && <li>No bill payments yet.</li>}</ul>}
+      <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">{payments.data.map(row => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+        <div><strong>{row.biller_name}</strong><p className="text-xs text-muted-foreground">{dateTime(row.created_at)}</p><p className="font-mono text-xs text-muted-foreground">BBPS {row.reference_number}</p></div>
+        <div className="text-right"><strong className="tabular-nums">{formatPaise(row.amount)}</strong><p className="text-xs capitalize text-muted-foreground">{row.status}</p></div>
+      </li>)}{!payments.data.length && <li className="py-3 text-muted-foreground">No bill payments yet.</li>}</ul>}
   </div>;
 }
 
@@ -96,16 +98,16 @@ function External({ accounts, review }: WorkspaceProps) {
   const [code, setCode] = useState("");
   const [bank, setBank] = useState<IfscDetails>();
   const history = useBankData<ExternalTransferInfo[]>("/external-transfers");
-  return <div className="bank-stack">
-    <p className="bank-muted">Bank transfers move sandbox funds.</p>
+  return <div className="flex flex-col gap-4">
+    <p className="text-sm text-muted-foreground">Bank transfers move sandbox funds.</p>
     <ActionForm label="Look up branch" submit={async form => {
       const ifsc = textField(form, "code").toUpperCase();
       setBank(await apiRequest<IfscDetails>(`/external-banks/ifsc/${encodeURIComponent(ifsc)}`));
     }}>
-      <label>IFSC<input name="code" value={code} onChange={event => { setCode(event.target.value.toUpperCase()); setBank(undefined); }}
-        pattern="[A-Z]{4}0[A-Z0-9]{6}" autoCapitalize="characters" required maxLength={11} /></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">IFSC<input name="code" value={code} onChange={event => { setCode(event.target.value.toUpperCase()); setBank(undefined); }}
+        pattern="[A-Z]{4}0[A-Z0-9]{6}" autoCapitalize="characters" required maxLength={11} className={fieldClassName} /></label>
     </ActionForm>
-    {bank && <p><strong>{bank.bank_name}</strong><br />{bank.branch}, {bank.city}</p>}
+    {bank && <Alert className="rounded-xl border-border bg-card"><AlertDescription><strong>{bank.bank_name}</strong><br />{bank.branch}, {bank.city}</AlertDescription></Alert>}
     <ActionForm label="Review bank transfer" submit={form => {
       if (!bank) throw new Error("Look up the beneficiary’s IFSC to continue.");
       const from_account_id = Number(form.get("account"));
@@ -126,23 +128,23 @@ function External({ accounts, review }: WorkspaceProps) {
       });
     }}>
       <AccountSelect accounts={accounts} label="Pay from" />
-      <label>Beneficiary name<input name="beneficiary" required maxLength={64} /></label>
-      <label>Beneficiary account number<input name="number" required inputMode="numeric" pattern="[0-9]{9,18}" /></label>
-      <label>Transfer method<select aria-label="Transfer method" name="rail">
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Beneficiary name<input name="beneficiary" required maxLength={64} className={fieldClassName} /></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Beneficiary account number<input name="number" required inputMode="numeric" pattern="[0-9]{9,18}" className={fieldClassName} /></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Transfer method<select aria-label="Transfer method" name="rail" className={fieldClassName}>
         <option disabled={bank && !bank.imps_supported}>IMPS</option>
         <option disabled={bank && !bank.neft_supported}>NEFT</option>
         <option disabled={bank && !bank.rtgs_supported}>RTGS</option>
       </select></label>
-      <p className="bank-muted">IMPS maximum {formatPaise(IMPS_MAX)} · RTGS minimum {formatPaise(RTGS_MIN)}</p>
+      <p className="text-xs text-muted-foreground">IMPS maximum {formatPaise(IMPS_MAX)} · RTGS minimum {formatPaise(RTGS_MIN)}</p>
       <AmountField />
-      <label>Description<input name="description" maxLength={255} /></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Description<input name="description" maxLength={255} className={fieldClassName} /></label>
     </ActionForm>
-    <h2>Bank transfer history</h2>
+    <h2 className="pt-2 text-lg font-semibold">Bank transfer history</h2>
     {!history.data ? <LoadState error={history.error} reload={history.reload} /> :
-      <ul className="bank-list">{history.data.map(row => <li key={row.id}>
-        <div><strong>{row.beneficiary_name}</strong><p>{row.bank_name} · {row.rail} · {row.status}</p><p>UTR {row.utr}</p></div>
-        <div><strong>{formatPaise(row.amount)}</strong><p>{dateTime(row.created_at)}</p></div>
-      </li>)}{!history.data.length && <li>No external transfers yet.</li>}</ul>}
+      <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">{history.data.map(row => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+        <div><strong>{row.beneficiary_name}</strong><p className="text-xs text-muted-foreground">{row.bank_name} · {row.rail} · {row.status}</p><p className="font-mono text-xs text-muted-foreground">UTR {row.utr}</p></div>
+        <div className="text-right"><strong className="tabular-nums">{formatPaise(row.amount)}</strong><p className="text-xs text-muted-foreground">{dateTime(row.created_at)}</p></div>
+      </li>)}{!history.data.length && <li className="py-3 text-muted-foreground">No external transfers yet.</li>}</ul>}
   </div>;
 }
 
@@ -163,13 +165,13 @@ function Requests({ accounts, review }: WorkspaceProps) {
     } catch (cause) { setReason(errorText(cause)); }
     finally { setBusy(false); }
   }
-  return <div className="bank-stack">
-    <div className="bank-actions">
-      <Button aria-pressed={tab === "payer"} variant={tab === "payer" ? "default" : "outline"} onClick={() => { setTab("payer"); setPay(undefined); }}>Incoming</Button>
-      <Button aria-pressed={tab === "requester"} variant={tab === "requester" ? "default" : "outline"} onClick={() => { setTab("requester"); setPay(undefined); }}>Outgoing</Button>
-      <Button variant="outline" onClick={() => setCreate(!create)}>{create ? "Dismiss form" : "Request money"}</Button>
+  return <div className="flex flex-col gap-4">
+    <div className="flex flex-wrap gap-2">
+      <Button className="h-11 rounded-xl" aria-pressed={tab === "payer"} variant={tab === "payer" ? "default" : "outline"} onClick={() => { setTab("payer"); setPay(undefined); }}>Incoming</Button>
+      <Button className="h-11 rounded-xl" aria-pressed={tab === "requester"} variant={tab === "requester" ? "default" : "outline"} onClick={() => { setTab("requester"); setPay(undefined); }}>Outgoing</Button>
+      <Button className="h-11 rounded-xl" variant="outline" onClick={() => setCreate(!create)}>{create ? "Dismiss form" : "Request money"}</Button>
     </div>
-    {reason && <p role="status">{reason}</p>}
+    {reason && <Alert className="rounded-xl border-border bg-card"><AlertDescription>{reason}</AlertDescription></Alert>}
     {create && <ActionForm label="Send payment request" submit={async form => {
       await apiRequest("/payment-requests", { method: "POST", body: {
         requester_account_id: Number(form.get("account")), payer_username: textField(form, "payer"),
@@ -181,10 +183,10 @@ function Requests({ accounts, review }: WorkspaceProps) {
       notifyBankingChange();
     }}>
       <AccountSelect accounts={accounts} label="Receive into" />
-      <label>Payer username<input name="payer" required minLength={3} maxLength={255} autoCapitalize="none" /></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Payer username<input name="payer" required minLength={3} maxLength={255} autoCapitalize="none" className={fieldClassName} /></label>
       <AmountField />
-      <label>Description<input name="description" maxLength={255} /></label>
-      <label>Expires after (hours)<input type="number" name="expires" required defaultValue="24" min={1} max={168} /></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Description<input name="description" maxLength={255} className={fieldClassName} /></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Expires after (hours)<input type="number" name="expires" required defaultValue="24" min={1} max={168} className={fieldClassName} /></label>
     </ActionForm>}
     {pay && <ActionForm key={pay.id} label="Review request payment" submit={form => {
       const from_account_id = Number(form.get("account"));
@@ -195,21 +197,24 @@ function Requests({ accounts, review }: WorkspaceProps) {
       });
       setPay(undefined);
     }}>
-      <p>{formatPaise(pay.amount)} requested by @{pay.requester_username}</p>
+      <p className="text-sm font-medium">{formatPaise(pay.amount)} requested by @{pay.requester_username}</p>
       <AccountSelect accounts={accounts} label="Pay from" />
     </ActionForm>}
     {!requests.data ? <LoadState error={requests.error} reload={requests.reload} /> :
-      <ul className="bank-list">{requests.data.map(row => <li key={row.id}>
-        <div><strong>@{tab === "payer" ? row.requester_username : row.payer_username}</strong>
-          <p>{row.description}</p><p>{dateTime(row.created_at)}</p>
-          {row.status === "pending" && <p>Expires {dateTime(row.expires_at)}</p>}
+      <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">{requests.data.map(row => <li key={row.id} className="flex flex-col gap-2 py-3">
+        <div className="flex items-start justify-between gap-2">
+          <div><strong>@{tab === "payer" ? row.requester_username : row.payer_username}</strong>
+            {row.description && <p className="text-muted-foreground">{row.description}</p>}
+            <p className="text-xs text-muted-foreground">{dateTime(row.created_at)}</p>
+            {row.status === "pending" && <p className="text-xs text-muted-foreground">Expires {dateTime(row.expires_at)}</p>}
+          </div>
+          <div className="text-right"><strong className="tabular-nums">{formatPaise(row.amount)}</strong><p className="text-xs capitalize text-muted-foreground">{row.status}</p></div>
         </div>
-        <div><strong>{formatPaise(row.amount)}</strong><p className="capitalize bank-status">{row.status}</p></div>
-        {row.status === "pending" && Date.parse(row.expires_at) > Date.now() && <div className="bank-actions">
-          {tab === "payer" && <Button onClick={() => setPay(row)}>Pay request</Button>}
-          <Button variant="destructive" disabled={busy} onClick={() => respond(row.id, tab === "payer" ? "decline" : "cancel")}>{tab === "payer" ? "Decline" : "Cancel request"}</Button>
+        {row.status === "pending" && Date.parse(row.expires_at) > Date.now() && <div className="flex flex-wrap gap-2">
+          {tab === "payer" && <Button className="h-11 rounded-xl" onClick={() => setPay(row)}>Pay request</Button>}
+          <Button variant="destructive" className="h-11 rounded-xl" disabled={busy} onClick={() => respond(row.id, tab === "payer" ? "decline" : "cancel")}>{tab === "payer" ? "Decline" : "Cancel request"}</Button>
         </div>}
-      </li>)}{!requests.data.length && <li>No {tab === "payer" ? "incoming" : "outgoing"} requests.</li>}</ul>}
+      </li>)}{!requests.data.length && <li className="py-3 text-muted-foreground">No {tab === "payer" ? "incoming" : "outgoing"} requests.</li>}</ul>}
   </div>;
 }
 
@@ -218,9 +223,14 @@ function Mandates({ accounts, review }: WorkspaceProps) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState("");
+  const [pendingConfirm, setPendingConfirm] = useState<
+    | { kind: "revoke"; id: number }
+    | { kind: "create"; body: Record<string, unknown>; label: string }
+    | null
+  >(null);
   const mandates = useBankData<MandateInfo[]>(`/mandates${filter ? `?status=${filter}` : ""}`);
   async function manage(id: number, action: "pause" | "resume" | "revoke") {
-    if (busy || (action === "revoke" && !window.confirm("Revoke this mandate permanently?"))) return;
+    if (busy) return;
     setBusy(true);
     try {
       const updated = await apiRequest<MandateInfo>(`/mandates/${id}/${action}`, { method: "POST" });
@@ -229,50 +239,77 @@ function Mandates({ accounts, review }: WorkspaceProps) {
     } catch (cause) { setMessage(errorText(cause)); }
     finally { setBusy(false); }
   }
-  return <div className="bank-stack">
-    <p className="bank-muted">Run a payment cycle manually when it becomes due in the sandbox.</p>
-    <div className="bank-actions"><Button variant="outline" onClick={() => setCreate(!create)}>{create ? "Dismiss form" : "Create mandate"}</Button></div>
-    {message && <p role="status">{message}</p>}
+  return <div className="flex flex-col gap-4">
+    <p className="text-sm text-muted-foreground">Run a payment cycle manually when it becomes due in the sandbox.</p>
+    <div className="flex flex-wrap gap-2"><Button variant="outline" className="h-11 rounded-xl" onClick={() => setCreate(!create)}>{create ? "Dismiss form" : "Create mandate"}</Button></div>
+    {message && <Alert className="rounded-xl border-border bg-card"><AlertDescription>{message}</AlertDescription></Alert>}
     {create && <ActionForm label="Create mandate" submit={async form => {
       const name = textField(form, "recipient");
       const recipient = await apiRequest<Recipient>(`/users/${encodeURIComponent(name)}/recipient`);
       const amount = amountFrom(form);
       const start = textField(form, "start");
-      if (!window.confirm(`Schedule ${formatPaise(amount)} to @${recipient.username}?`)) return;
-      await apiRequest("/mandates", { method: "POST", body: {
-        from_account_id: Number(form.get("account")), to_account_id: recipient.account_id,
-        payee_label: recipient.username, amount, frequency: textField(form, "frequency"),
-        start_at: start ? new Date(start).toISOString() : undefined,
-      } });
-      setCreate(false);
-      notifyBankingChange();
+      setPendingConfirm({
+        kind: "create",
+        label: `Schedule ${formatPaise(amount)} to @${recipient.username}?`,
+        body: {
+          from_account_id: Number(form.get("account")), to_account_id: recipient.account_id,
+          payee_label: recipient.username, amount, frequency: textField(form, "frequency"),
+          start_at: start ? new Date(start).toISOString() : undefined,
+        },
+      });
     }}>
       <AccountSelect accounts={accounts} label="Pay from" />
-      <label>Recipient username<input name="recipient" required minLength={3} /></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Recipient username<input name="recipient" required minLength={3} className={fieldClassName} /></label>
       <AmountField />
-      <label>Frequency<select aria-label="Frequency" name="frequency"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="one_time">One time</option></select></label>
-      <label>First cycle (optional)<input name="start" type="datetime-local" /></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Frequency<select aria-label="Frequency" name="frequency" className={fieldClassName}><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="one_time">One time</option></select></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">First cycle (optional)<input name="start" type="datetime-local" className={fieldClassName} /></label>
     </ActionForm>}
-    <label>Status<select aria-label="Mandate status" value={filter} onChange={e => setFilter(e.target.value)}>
+    <label className="flex flex-col gap-1.5 text-sm font-medium">Status<select aria-label="Mandate status" value={filter} onChange={e => setFilter(e.target.value)} className={fieldClassName}>
       <option value="">All mandates</option><option>active</option><option>paused</option><option>revoked</option><option>completed</option>
     </select></label>
     {!mandates.data ? <LoadState error={mandates.error} reload={mandates.reload} /> :
-      <ul className="bank-list">{mandates.data.map(row => <li key={row.id}>
-        <div><strong>@{row.payee_label}</strong><p>{row.frequency.replace("_", " ")} · {row.status}</p>
-          {row.status === "active" && <p>Next cycle {dateTime(row.next_run_at)}</p>}
-          <p>{row.execution_count} completed{row.last_run_at && ` · Last ${dateTime(row.last_run_at)}`}</p>
+      <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">{mandates.data.map(row => <li key={row.id} className="flex flex-col gap-2 py-3">
+        <div className="flex items-start justify-between gap-2">
+          <div><strong>@{row.payee_label}</strong><p className="text-xs capitalize text-muted-foreground">{row.frequency.replace("_", " ")} · {row.status}</p>
+            {row.status === "active" && <p className="text-xs text-muted-foreground">Next cycle {dateTime(row.next_run_at)}</p>}
+            <p className="text-xs text-muted-foreground">{row.execution_count} completed{row.last_run_at && ` · Last ${dateTime(row.last_run_at)}`}</p>
+          </div>
+          <strong className="tabular-nums">{formatPaise(row.amount)}</strong>
         </div>
-        <strong>{formatPaise(row.amount)}</strong>
-        {["active", "paused"].includes(row.status) && <div className="bank-actions">
-          {row.status === "active" && <Button disabled={Date.parse(row.next_run_at) > Date.now()} onClick={() => review({
+        {["active", "paused"].includes(row.status) && <div className="flex flex-wrap gap-2">
+          {row.status === "active" && <Button className="h-11 rounded-xl" disabled={Date.parse(row.next_run_at) > Date.now()} onClick={() => review({
             title: "Autopay cycle", path: `/mandates/${row.id}/execute`, recipient: row.payee_label,
             source: accountLabel(accounts, row.from_account_id), amount: row.amount, body: {},
             challenge: { operation: "mandate_execute", mandate_id: row.id, amount: row.amount },
           })}>Run cycle</Button>}
-          <Button variant="outline" disabled={busy} onClick={() => manage(row.id, row.status === "active" ? "pause" : "resume")}>{row.status === "active" ? "Pause" : "Resume"}</Button>
-          <Button variant="destructive" disabled={busy} onClick={() => manage(row.id, "revoke")}>Revoke</Button>
+          <Button variant="outline" className="h-11 rounded-xl" disabled={busy} onClick={() => manage(row.id, row.status === "active" ? "pause" : "resume")}>{row.status === "active" ? "Pause" : "Resume"}</Button>
+          <Button variant="destructive" className="h-11 rounded-xl" disabled={busy} onClick={() => setPendingConfirm({ kind: "revoke", id: row.id })}>Revoke</Button>
         </div>}
-      </li>)}{!mandates.data.length && <li>No mandates found.</li>}</ul>}
+      </li>)}{!mandates.data.length && <li className="py-3 text-muted-foreground">No mandates found.</li>}</ul>}
+    <ConfirmDrawer
+      open={Boolean(pendingConfirm)}
+      onOpenChange={open => { if (!open) setPendingConfirm(null); }}
+      title={pendingConfirm?.kind === "revoke" ? "Revoke mandate?" : "Create mandate?"}
+      description={pendingConfirm?.kind === "revoke" ? "This mandate will be permanently revoked and cannot be resumed." : pendingConfirm?.label ?? ""}
+      confirmLabel={pendingConfirm?.kind === "revoke" ? "Revoke mandate" : "Create mandate"}
+      destructive={pendingConfirm?.kind === "revoke"}
+      busy={busy}
+      onConfirm={async () => {
+        if (!pendingConfirm) return;
+        if (pendingConfirm.kind === "revoke") {
+          await manage(pendingConfirm.id, "revoke");
+        } else {
+          setBusy(true);
+          try {
+            await apiRequest("/mandates", { method: "POST", body: pendingConfirm.body });
+            setCreate(false);
+            notifyBankingChange();
+          } catch (cause) { setMessage(errorText(cause)); }
+          finally { setBusy(false); }
+        }
+        setPendingConfirm(null);
+      }}
+    />
   </div>;
 }
 
@@ -281,24 +318,24 @@ function Transfers() {
   const [id, setId] = useState<number>();
   const history = useBankData<Page<TransferInfo>>(`/transfers?limit=15${cursor ? `&cursor=${cursor}` : ""}`);
   const detail = useBankData<TransferInfo>(id ? `/transfers/${id}` : null);
-  if (id) return <div className="bank-stack">
-    <Button variant="ghost" onClick={() => setId(undefined)}>Back to transfers</Button>
-    {!detail.data ? <LoadState error={detail.error} reload={detail.reload} /> : <dl className="bank-details">
-      <div><dt>Amount</dt><dd>{formatPaise(detail.data.amount)}</dd></div>
-      <div><dt>Status</dt><dd>{detail.data.status}</dd></div>
-      <div><dt>From account</dt><dd>#{detail.data.from_account_id}</dd></div>
-      <div><dt>To account</dt><dd>#{detail.data.to_account_id}</dd></div>
-      <div><dt>Reference</dt><dd>{detail.data.reference_number}</dd></div>
-      <div><dt>Date</dt><dd>{dateTime(detail.data.created_at)}</dd></div>
-      {detail.data.description && <div><dt>Description</dt><dd>{detail.data.description}</dd></div>}
+  if (id) return <div className="flex flex-col gap-4">
+    <Button variant="ghost" className="h-11 w-fit rounded-xl" onClick={() => setId(undefined)}>Back to transfers</Button>
+    {!detail.data ? <LoadState error={detail.error} reload={detail.reload} /> : <dl className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">
+      <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Amount</dt><dd className="font-semibold tabular-nums">{formatPaise(detail.data.amount)}</dd></div>
+      <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Status</dt><dd className="font-semibold capitalize">{detail.data.status}</dd></div>
+      <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">From account</dt><dd className="font-semibold">#{detail.data.from_account_id}</dd></div>
+      <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">To account</dt><dd className="font-semibold">#{detail.data.to_account_id}</dd></div>
+      <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Reference</dt><dd className="font-mono font-semibold">{detail.data.reference_number}</dd></div>
+      <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Date</dt><dd className="font-semibold">{dateTime(detail.data.created_at)}</dd></div>
+      {detail.data.description && <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Description</dt><dd className="font-semibold">{detail.data.description}</dd></div>}
     </dl>}
   </div>;
-  return <div className="bank-stack">{!history.data ? <LoadState error={history.error} reload={history.reload} /> : <>
-    <ul className="bank-list">{history.data.items.map(row => <li key={row.id}>
-      <Button variant="ghost" onClick={() => setId(row.id)}>{row.description ?? "Kama transfer"}</Button>
-      <div><strong>{formatPaise(row.amount)}</strong><p>{dateTime(row.created_at)}</p></div>
-    </li>)}{!history.data.items.length && <li>No transfers to show.</li>}</ul>
-    {history.data.next_cursor && <Button variant="outline" onClick={() => setCursor(history.data?.next_cursor ?? undefined)}>Older transfers</Button>}
-    {cursor && <Button variant="ghost" onClick={() => setCursor(undefined)}>Latest transfers</Button>}
+  return <div className="flex flex-col gap-4">{!history.data ? <LoadState error={history.error} reload={history.reload} /> : <>
+    <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">{history.data.items.map(row => <li key={row.id} className="flex items-center justify-between gap-2 py-3">
+      <Button variant="ghost" className="h-auto px-0 text-left font-medium" onClick={() => setId(row.id)}>{row.description ?? "Kama transfer"}</Button>
+      <div className="text-right"><strong className="tabular-nums">{formatPaise(row.amount)}</strong><p className="text-xs text-muted-foreground">{dateTime(row.created_at)}</p></div>
+    </li>)}{!history.data.items.length && <li className="py-3 text-muted-foreground">No transfers to show.</li>}</ul>
+    {history.data.next_cursor && <Button variant="outline" className="h-11 rounded-xl" onClick={() => setCursor(history.data?.next_cursor ?? undefined)}>Older transfers</Button>}
+    {cursor && <Button variant="ghost" className="h-11 rounded-xl" onClick={() => setCursor(undefined)}>Latest transfers</Button>}
   </>}</div>;
 }

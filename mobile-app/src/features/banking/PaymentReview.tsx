@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CircleAlert, CircleCheck } from "lucide-react";
+import { ConfirmDrawer } from "@/components/mobile/ConfirmDrawer";
 import { apiRequest, ApiError, getApiBaseUrl, newIdempotencyKey } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { formatPaise } from "@/lib/money";
 import { androidExport, exportOnAndroid } from "./export";
-import { PinField, Screen, dateTime, errorText, notifyBankingChange } from "./controls";
+import { ErrorBanner, PinField, Screen, dateTime, errorText, notifyBankingChange } from "./controls";
 import type { ChallengeCreate, ChallengeInfo, PinStatus } from "@/types/banking";
 
 export interface Payment {
@@ -157,6 +159,7 @@ export function PaymentReview({ payment, back, done, activity }: {
   const receiptEntry = receipt?.entry_id ?? (payment.receiptEntry ? receipt?.id : undefined);
   const result = receipt && { amount: formatPaise(payment.amount), recipient: payment.recipient, reference, timestamp };
   const [shareError, setShareError] = useState("");
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   async function shareReceipt() {
     if (!result) return;
@@ -177,42 +180,113 @@ export function PaymentReview({ payment, back, done, activity }: {
     done();
     requestAnimationFrame(() => window.scrollTo(0, 0));
   };
-  return <div data-payment-review><Screen title={result ? "Receipt" : pin && !uncertain ? "Authorise payment" : "Review transaction"} back={busy ? undefined : result ? finish : back}>
-    {result ? <div className="bank-stack">
-      <div className="bank-result"><CircleCheck aria-hidden /><h2>{payment.title} confirmed</h2><strong>{result.amount}</strong></div>
-      <dl className="bank-details">
-        <div><dt>Recipient</dt><dd>{result.recipient}</dd></div>
-        {result.reference && <div><dt>Reference</dt><dd>{result.reference}</dd></div>}
-        {result.timestamp && <div><dt>Time</dt><dd>{dateTime(result.timestamp)}</dd></div>}
-      </dl>
-      <Button onClick={shareReceipt}>{(androidExport || typeof navigator.share === "function") ? "Share receipt" : "Copy receipt"}</Button>
-      {shareError && <p role="status">{shareError}</p>}
-      {activity && <Button variant="outline" onClick={() => activity(receiptEntry)}>View {receiptEntry ? "transaction" : "activity"}</Button>}
-      <Button variant="ghost" onClick={finish}>Done</Button>
-    </div> : <form className="bank-stack" onSubmit={submit}>
-      <div className="bank-result"><span>{payment.title}</span><strong>{formatPaise(payment.amount)}</strong></div>
-      <dl className="bank-details">
-        <div><dt>Recipient</dt><dd>{payment.recipient}</dd></div>
-        <div><dt>Account</dt><dd>{payment.source}</dd></div>
-        {payment.details && <div><dt>Details</dt><dd>{payment.details}</dd></div>}
-      </dl>
-      {uncertain && <div role="alert" className="bank-error">
-        <CircleAlert aria-hidden /> The outcome is unconfirmed. Check your activity before starting another payment.
-        {canReplay && <p>Retrying this submission uses its original payment key.</p>}
-      </div>}
-      {error && <p role="alert" className="bank-error">{error}</p>}
-      {lockout && <p role="alert" className="bank-error">{lockout}</p>}
-      {pin && !uncertain && <PinField />}
-      {(!uncertain || canReplay) && <Button type="submit" disabled={busy}>
-        {busy ? "Processing…" : uncertain ? "Retry same payment" : pin ? "Verify and confirm" : payment.challenge ? "Continue" : "Confirm transaction"}
-      </Button>}
-      {uncertain && activity && <Button type="button" variant="outline" onClick={() => activity()}>Check activity</Button>}
-      {uncertain && !attempt && <Button type="button" variant="ghost" onClick={() => {
-        if (window.confirm("Clear this warning only after checking the original transaction in your activity.")) {
+  return (
+    <div data-payment-review>
+      <Screen
+        title={result ? "Receipt" : pin && !uncertain ? "Authorise payment" : "Review transaction"}
+        back={busy ? undefined : result ? finish : back}
+      >
+        {result ? (
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="flex flex-col gap-1 py-3">
+              <CircleCheck className="size-8 text-primary" aria-hidden />
+              <h2 className="text-lg font-semibold">{payment.title} confirmed</h2>
+              <strong className="text-3xl font-bold tabular-nums">{result.amount}</strong>
+            </div>
+            <dl className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">
+              <div className="flex flex-wrap justify-between gap-2 py-3">
+                <dt className="text-muted-foreground">Recipient</dt>
+                <dd className="font-semibold">{result.recipient}</dd>
+              </div>
+              {result.reference && (
+                <div className="flex flex-wrap justify-between gap-2 py-3">
+                  <dt className="text-muted-foreground">Reference</dt>
+                  <dd className="font-mono font-semibold">{result.reference}</dd>
+                </div>
+              )}
+              {result.timestamp && (
+                <div className="flex flex-wrap justify-between gap-2 py-3">
+                  <dt className="text-muted-foreground">Time</dt>
+                  <dd className="font-semibold">{dateTime(result.timestamp)}</dd>
+                </div>
+              )}
+            </dl>
+            <Button className="h-11 w-full rounded-xl active:scale-[0.98]" onClick={shareReceipt}>
+              {(androidExport || typeof navigator.share === "function") ? "Share receipt" : "Copy receipt"}
+            </Button>
+            {shareError && <p role="status" className="text-sm text-muted-foreground">{shareError}</p>}
+            {activity && (
+              <Button variant="outline" className="h-11 w-full rounded-xl active:scale-[0.98]" onClick={() => activity(receiptEntry)}>
+                View {receiptEntry ? "transaction" : "activity"}
+              </Button>
+            )}
+            <Button variant="ghost" className="h-11 w-full rounded-xl" onClick={finish}>Done</Button>
+          </div>
+        ) : (
+          <form className="flex min-w-0 flex-col gap-4" onSubmit={submit}>
+            <div className="flex flex-col gap-1 py-2">
+              <span className="text-sm text-muted-foreground">{payment.title}</span>
+              <strong className="text-3xl font-bold tabular-nums">{formatPaise(payment.amount)}</strong>
+            </div>
+            <dl className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">
+              <div className="flex flex-wrap justify-between gap-2 py-3">
+                <dt className="text-muted-foreground">Recipient</dt>
+                <dd className="font-semibold">{payment.recipient}</dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2 py-3">
+                <dt className="text-muted-foreground">Account</dt>
+                <dd className="font-semibold">{payment.source}</dd>
+              </div>
+              {payment.details && (
+                <div className="flex flex-wrap justify-between gap-2 py-3">
+                  <dt className="text-muted-foreground">Details</dt>
+                  <dd className="font-semibold">{payment.details}</dd>
+                </div>
+              )}
+            </dl>
+            {uncertain && (
+              <Alert variant="destructive" className="rounded-xl border-destructive/30 bg-destructive/10">
+                <CircleAlert className="size-4" />
+                <AlertDescription className="space-y-1">
+                  <p>The outcome is unconfirmed. Check your activity before starting another payment.</p>
+                  {canReplay && <p>Retrying this submission uses its original payment key.</p>}
+                </AlertDescription>
+              </Alert>
+            )}
+            {error && <ErrorBanner message={error} />}
+            {lockout && <ErrorBanner message={lockout} />}
+            {pin && !uncertain && <PinField />}
+            {(!uncertain || canReplay) && (
+              <Button type="submit" className="h-11 w-full rounded-xl active:scale-[0.98]" disabled={busy}>
+                {busy ? "Processing…" : uncertain ? "Retry same payment" : pin ? "Verify and confirm" : payment.challenge ? "Continue" : "Confirm transaction"}
+              </Button>
+            )}
+            {uncertain && activity && (
+              <Button type="button" variant="outline" className="h-11 w-full rounded-xl" onClick={() => activity()}>
+                Check activity
+              </Button>
+            )}
+            {uncertain && !attempt && (
+              <Button type="button" variant="ghost" className="h-11 w-full rounded-xl" onClick={() => setConfirmClearOpen(true)}>
+                I’ve checked the original transaction
+              </Button>
+            )}
+          </form>
+        )}
+      </Screen>
+      <ConfirmDrawer
+        open={confirmClearOpen}
+        onOpenChange={setConfirmClearOpen}
+        title="Clear unconfirmed warning?"
+        description="Clear this warning only after checking the original transaction in your activity."
+        confirmLabel="Clear warning"
+        destructive
+        onConfirm={() => {
           localStorage.removeItem(scope);
           setUncertain(false);
-        }
-      }}>I’ve checked the original transaction</Button>}
-    </form>}
-  </Screen></div>;
+          setConfirmClearOpen(false);
+        }}
+      />
+    </div>
+  );
 }

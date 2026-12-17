@@ -53,7 +53,7 @@ function AppContent() {
   const [auth, setAuth] = useState<"login" | "register">();
   if (isHydrating) return <div className="m-auto p-6" role="status">Opening Kama…</div>;
   if (!user) return <div className="flex flex-1 flex-col">
-    {sessionState && <div className="bank-error m-4 mt-[max(1rem,env(safe-area-inset-top))]" role="status">
+    {sessionState && <div className="m-4 mt-[max(1rem,env(safe-area-inset-top))] rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive" role="status">
       {sessionState === "expired" ? "Your session has expired. Sign in again to continue." : <>
         Kama could not restore your session. Check your connection. <Button variant="outline" onClick={restoreSession}>Retry</Button>
       </>}
@@ -162,9 +162,9 @@ function BankingApp() {
     case "disputes": content = <Disputes key={route.entry ?? "all"} back={back} entry={route.entry ? disputeEntry : undefined} detail={activity} />; break;
     case "services":
       content = <Screen title="Banking services" back={back}>
-        <div className="service-directory">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {directory.map(({ page: destination, label, icon: Icon }) =>
-            <Button variant="ghost" key={destination} onClick={() => go(destination)}><Icon />{label}</Button>
+            <Button variant="outline" className="h-auto min-h-12 justify-start gap-2.5 rounded-xl bg-card px-3 py-3 text-left active:scale-[0.98]" key={destination} onClick={() => go(destination)}><Icon className="size-4 shrink-0 text-primary" />{label}</Button>
           )}
         </div>
       </Screen>; break;

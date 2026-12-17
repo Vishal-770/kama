@@ -1,12 +1,35 @@
 import { useState } from "react";
 import { CreditCard, Snowflake, Wallet } from "lucide-react";
+import { ConfirmDrawer } from "@/components/mobile/ConfirmDrawer";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { apiRequest } from "@/lib/api";
 import { formatPaise } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import type { AccountInfo } from "@/types/api";
 import type { CardInfo } from "@/types/banking";
-import { AccountSelect, ActionForm, AmountField, LoadState, Screen, accountLabel, amountFrom, errorText, notifyBankingChange, textField, useBankData } from "./controls";
+import {
+  AccountSelect,
+  ActionForm,
+  AmountField,
+  LoadState,
+  Screen,
+  accountLabel,
+  amountFrom,
+  errorText,
+  fieldClassName,
+  notifyBankingChange,
+  textField,
+  useBankData,
+} from "./controls";
 import { PaymentReview, type Payment } from "./PaymentReview";
+
+type PendingConfirm =
+  | { kind: "action"; item: CardInfo; action: "freeze" | "unfreeze" | "close" }
+  | { kind: "limits"; cardId: number; per_tx_limit: number; daily_limit: number };
 
 export function CardsScreen({ activity }: { activity: (entry?: number) => void }) {
   const cards = useBankData<CardInfo[]>("/cards");
@@ -16,85 +39,276 @@ export function CardsScreen({ activity }: { activity: (entry?: number) => void }
   const [payment, setPayment] = useState<Payment>();
   const [status, setStatus] = useState("");
   const [working, setWorking] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
   const card = cards.data?.find(item => item.id === selected);
   const active = (accounts.data ?? []).filter(a => a.status === "active");
 
-  async function manage(item: CardInfo, action: string) {
-    if (working || !window.confirm(`${action[0].toUpperCase() + action.slice(1)} ${item.label}?${action === "close" ? " This is permanent." : ""}`)) return;
+  async function executeConfirm() {
+    if (!pendingConfirm || working) return;
     setWorking(true);
     setStatus("");
     try {
-      const updated = await apiRequest<CardInfo>(`/cards/${item.id}/${action}`, { method: "POST" });
-      notifyBankingChange();
-      setStatus(`${updated.label} is ${updated.status}.`);
-    } catch (error) { setStatus(errorText(error)); }
-    finally { setWorking(false); }
+      if (pendingConfirm.kind === "action") {
+        const updated = await apiRequest<CardInfo>(
+          `/cards/${pendingConfirm.item.id}/${pendingConfirm.action}`,
+          { method: "POST" },
+        );
+        notifyBankingChange();
+        setStatus(`${updated.label} is ${updated.status}.`);
+      } else {
+        await apiRequest(`/cards/${pendingConfirm.cardId}/limits`, {
+          method: "PATCH",
+          body: {
+            per_tx_limit: pendingConfirm.per_tx_limit,
+            daily_limit: pendingConfirm.daily_limit,
+          },
+        });
+        setMode(undefined);
+        notifyBankingChange();
+        setStatus("Card limits updated.");
+      }
+      setPendingConfirm(null);
+    } catch (error) {
+      setStatus(errorText(error));
+      setPendingConfirm(null);
+    } finally {
+      setWorking(false);
+    }
   }
 
-  if (payment) return <PaymentReview payment={payment} back={() => setPayment(undefined)}
-    done={() => { setPayment(undefined); setMode(undefined); }} activity={activity} />;
-  return <Screen title="Virtual cards" back={mode ? () => setMode(undefined) : undefined}>
-    <div className="bank-stack">
-      <p className="bank-muted">Kama cards work for simulated purchases inside the sandbox.</p>
-      {status && <p role="status">{status}</p>}
-      {!cards.data || !accounts.data ? <LoadState error={cards.error ?? accounts.error} reload={() => { cards.reload(); accounts.reload(); }} /> :
-        mode === "issue" ? <ActionForm label="Issue virtual card" submit={async form => {
-          await apiRequest<CardInfo>("/cards", { method: "POST", body: {
-            account_id: Number(form.get("account")), label: textField(form, "label"), network: textField(form, "network"),
-          } });
-          setMode(undefined);
-          notifyBankingChange();
-        }}>
-          <AccountSelect accounts={active} />
-          <label>Card name<input name="label" required maxLength={64} /></label>
-          <label>Network<select aria-label="Network" name="network"><option>VISA</option><option value="MASTERCARD">Mastercard</option><option value="RUPAY">RuPay</option></select></label>
-        </ActionForm> : mode === "limits" && card ? <ActionForm label="Review and save limits" submit={async form => {
-          const per_tx_limit = amountFrom(form, "per");
-          const daily_limit = amountFrom(form, "daily");
-          if (daily_limit < per_tx_limit) throw new Error("Daily limit must be at least the per-purchase limit.");
-          if (!window.confirm(`Set the purchase limit to ${formatPaise(per_tx_limit)} and the daily limit to ${formatPaise(daily_limit)}?`)) return;
-          await apiRequest(`/cards/${card.id}/limits`, { method: "PATCH", body: { per_tx_limit, daily_limit } });
-          setMode(undefined);
-          notifyBankingChange();
-        }}>
-          <AmountField name="per" label="Per-purchase limit (₹)" value={card.per_tx_limit} />
-          <AmountField name="daily" label="Daily limit (₹)" value={card.daily_limit} />
-        </ActionForm> : mode === "purchase" && card ? <ActionForm label="Review purchase" submit={form => {
-          const amount = amountFrom(form);
-          const merchant = textField(form, "merchant");
-          if (amount > card.per_tx_limit) throw new Error("Amount exceeds the per-purchase card limit.");
-          setPayment({
-            path: `/cards/${card.id}/purchases`, title: "Simulated card purchase",
-            recipient: merchant, source: accountLabel(active, card.account_id), details: `${card.network} •••• ${card.last4}`,
-            amount, body: { merchant, amount }, receiptEntry: true,
-            challenge: { operation: "card_purchase", card_id: card.id, amount },
-          });
-        }}>
-          <label>Merchant<input required name="merchant" maxLength={120} /></label>
-          <AmountField />
-        </ActionForm> : <>
-          {cards.data.length === 0 && <p className="bank-muted">You haven’t issued a virtual card.</p>}
-          {cards.data.map(item => <article className="bank-stack" key={item.id}>
-            <div className="kama-card-art" data-card-status={item.status}>
-              <div><span>Kama</span><span>{item.network}</span></div>
-              <CreditCard aria-hidden />
-              <strong>•••• {item.last4}</strong>
-              <div><span>{item.label}</span><span>{String(item.expiry_month).padStart(2, "0")}/{String(item.expiry_year).slice(-2)}</span></div>
-              <span className="capitalize">{item.status === "frozen" && <Snowflake aria-hidden size={16} />} {item.status}</span>
+  if (payment) {
+    return (
+      <PaymentReview
+        payment={payment}
+        back={() => setPayment(undefined)}
+        done={() => { setPayment(undefined); setMode(undefined); }}
+        activity={activity}
+      />
+    );
+  }
+
+  const confirmTitle = pendingConfirm
+    ? pendingConfirm.kind === "action"
+      ? `${pendingConfirm.action[0].toUpperCase() + pendingConfirm.action.slice(1)} ${pendingConfirm.item.label}?`
+      : "Update card limits?"
+    : "";
+  const confirmDescription = pendingConfirm
+    ? pendingConfirm.kind === "action"
+      ? pendingConfirm.action === "close"
+        ? "Closing a virtual card is permanent and cannot be undone."
+        : `Your card will be ${pendingConfirm.action === "freeze" ? "frozen immediately" : "reactivated for purchases"}.`
+      : `Set per-purchase limit to ${formatPaise(pendingConfirm.per_tx_limit)} and daily limit to ${formatPaise(pendingConfirm.daily_limit)}?`
+    : "";
+
+  return (
+    <Screen title="Virtual cards" back={mode ? () => setMode(undefined) : undefined}>
+      <div className="flex flex-col gap-4">
+        <p className="text-sm text-muted-foreground">
+          Kama cards work for simulated purchases inside the sandbox.
+        </p>
+        {status && (
+          <Alert className="rounded-xl border-border bg-card">
+            <AlertDescription>{status}</AlertDescription>
+          </Alert>
+        )}
+        {!cards.data || !accounts.data ? (
+          <LoadState
+            error={cards.error ?? accounts.error}
+            reload={() => { cards.reload(); accounts.reload(); }}
+          />
+        ) : mode === "issue" ? (
+          <ActionForm
+            label="Issue virtual card"
+            submit={async form => {
+              await apiRequest<CardInfo>("/cards", {
+                method: "POST",
+                body: {
+                  account_id: Number(form.get("account")),
+                  label: textField(form, "label"),
+                  network: textField(form, "network"),
+                },
+              });
+              setMode(undefined);
+              notifyBankingChange();
+            }}
+          >
+            <AccountSelect accounts={active} />
+            <div className="flex flex-col gap-1.5">
+              <Label className="text-sm font-medium">Card name</Label>
+              <input name="label" required maxLength={64} className={fieldClassName} />
             </div>
-            <dl className="bank-details">
-              <div><dt>Per purchase</dt><dd>{formatPaise(item.per_tx_limit)}</dd></div>
-              <div><dt>Daily limit</dt><dd>{formatPaise(item.daily_limit)}</dd></div>
-            </dl>
-            {item.status !== "closed" && <div className="bank-actions">
-              {item.status === "active" && <Button onClick={() => { setSelected(item.id); setMode("purchase"); }}>Simulate purchase</Button>}
-              <Button variant="outline" disabled={working} onClick={() => manage(item, item.status === "frozen" ? "unfreeze" : "freeze")}>{item.status === "frozen" ? "Unfreeze" : "Freeze"}</Button>
-              <Button variant="outline" onClick={() => { setSelected(item.id); setMode("limits"); }}>Edit limits</Button>
-              <Button variant="destructive" disabled={working} onClick={() => manage(item, "close")}>Close card</Button>
-            </div>}
-          </article>)}
-          <Button variant={cards.data.length ? "outline" : "default"} onClick={() => setMode("issue")} disabled={!active.length}><Wallet /> Issue virtual card</Button>
-        </>}
-    </div>
-  </Screen>;
+            <div className="flex flex-col gap-1.5">
+              <Label className="text-sm font-medium">Network</Label>
+              <select aria-label="Network" name="network" className={fieldClassName}>
+                <option>VISA</option>
+                <option value="MASTERCARD">Mastercard</option>
+                <option value="RUPAY">RuPay</option>
+              </select>
+            </div>
+          </ActionForm>
+        ) : mode === "limits" && card ? (
+          <ActionForm
+            label="Review and save limits"
+            submit={form => {
+              const per_tx_limit = amountFrom(form, "per");
+              const daily_limit = amountFrom(form, "daily");
+              if (daily_limit < per_tx_limit) {
+                throw new Error("Daily limit must be at least the per-purchase limit.");
+              }
+              setPendingConfirm({ kind: "limits", cardId: card.id, per_tx_limit, daily_limit });
+            }}
+          >
+            <AmountField name="per" label="Per-purchase limit (₹)" value={card.per_tx_limit} />
+            <AmountField name="daily" label="Daily limit (₹)" value={card.daily_limit} />
+          </ActionForm>
+        ) : mode === "purchase" && card ? (
+          <ActionForm
+            label="Review purchase"
+            submit={form => {
+              const amount = amountFrom(form);
+              const merchant = textField(form, "merchant");
+              if (amount > card.per_tx_limit) {
+                throw new Error("Amount exceeds the per-purchase card limit.");
+              }
+              setPayment({
+                path: `/cards/${card.id}/purchases`,
+                title: "Simulated card purchase",
+                recipient: merchant,
+                source: accountLabel(active, card.account_id),
+                details: `${card.network} •••• ${card.last4}`,
+                amount,
+                body: { merchant, amount },
+                receiptEntry: true,
+                challenge: { operation: "card_purchase", card_id: card.id, amount },
+              });
+            }}
+          >
+            <div className="flex flex-col gap-1.5">
+              <Label className="text-sm font-medium">Merchant</Label>
+              <input required name="merchant" maxLength={120} className={fieldClassName} />
+            </div>
+            <AmountField />
+          </ActionForm>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {cards.data.length === 0 && (
+              <p className="text-sm text-muted-foreground">You haven’t issued a virtual card.</p>
+            )}
+            {cards.data.map(item => (
+              <Card key={item.id} className="overflow-hidden border-border bg-card">
+                <CardContent className="flex flex-col gap-4 p-4">
+                  <div
+                    className={cn(
+                      "flex flex-col gap-3 rounded-2xl p-5 shadow-sm",
+                      item.status === "active"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    <div className="flex items-center justify-between text-xs font-semibold tracking-wider uppercase opacity-90">
+                      <span>Kama</span>
+                      <span>{item.network}</span>
+                    </div>
+                    <CreditCard className="size-6 opacity-85" aria-hidden />
+                    <strong className="font-mono text-xl font-semibold tracking-widest">
+                      •••• {item.last4}
+                    </strong>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-medium">{item.label}</span>
+                      <span className="font-mono">
+                        {String(item.expiry_month).padStart(2, "0")}/{String(item.expiry_year).slice(-2)}
+                      </span>
+                    </div>
+                    <Badge
+                      variant={item.status === "active" ? "secondary" : "outline"}
+                      className="w-fit gap-1 capitalize"
+                    >
+                      {item.status === "frozen" && <Snowflake className="size-3.5" aria-hidden />}
+                      {item.status}
+                    </Badge>
+                  </div>
+
+                  <dl className="divide-y divide-border text-sm">
+                    <div className="flex justify-between py-2.5">
+                      <dt className="text-muted-foreground">Per purchase</dt>
+                      <dd className="font-semibold tabular-nums">{formatPaise(item.per_tx_limit)}</dd>
+                    </div>
+                    <div className="flex justify-between py-2.5">
+                      <dt className="text-muted-foreground">Daily limit</dt>
+                      <dd className="font-semibold tabular-nums">{formatPaise(item.daily_limit)}</dd>
+                    </div>
+                  </dl>
+
+                  {item.status !== "closed" && (
+                    <div className="flex flex-wrap gap-2">
+                      {item.status === "active" && (
+                        <Button
+                          className="h-11 flex-1 rounded-xl active:scale-[0.98]"
+                          onClick={() => { setSelected(item.id); setMode("purchase"); }}
+                        >
+                          Simulate purchase
+                        </Button>
+                      )}
+                      <Button
+                        variant="outline"
+                        className="h-11 rounded-xl active:scale-[0.98]"
+                        disabled={working}
+                        onClick={() =>
+                          setPendingConfirm({
+                            kind: "action",
+                            item,
+                            action: item.status === "frozen" ? "unfreeze" : "freeze",
+                          })
+                        }
+                      >
+                        {item.status === "frozen" ? "Unfreeze" : "Freeze"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="h-11 rounded-xl active:scale-[0.98]"
+                        onClick={() => { setSelected(item.id); setMode("limits"); }}
+                      >
+                        Edit limits
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        className="h-11 rounded-xl active:scale-[0.98]"
+                        disabled={working}
+                        onClick={() => setPendingConfirm({ kind: "action", item, action: "close" })}
+                      >
+                        Close card
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+            <Button
+              variant={cards.data.length ? "outline" : "default"}
+              className="h-11 w-full rounded-xl active:scale-[0.98]"
+              onClick={() => setMode("issue")}
+              disabled={!active.length}
+            >
+              <Wallet className="size-4" /> Issue virtual card
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <ConfirmDrawer
+        open={Boolean(pendingConfirm)}
+        onOpenChange={open => { if (!open) setPendingConfirm(null); }}
+        title={confirmTitle}
+        description={confirmDescription}
+        confirmLabel={
+          pendingConfirm?.kind === "action" && pendingConfirm.action === "close"
+            ? "Close card permanently"
+            : "Confirm"
+        }
+        destructive={pendingConfirm?.kind === "action" && pendingConfirm.action === "close"}
+        busy={working}
+        onConfirm={executeConfirm}
+      />
+    </Screen>
+  );
 }

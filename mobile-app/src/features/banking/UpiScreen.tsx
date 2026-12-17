@@ -6,7 +6,21 @@ import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/api";
 import type { AccountInfo } from "@/types/api";
 import type { UpiHandleInfo, UpiQrParsed, UpiQrPayload, UpiResolution } from "@/types/banking";
-import { AccountSelect, ActionForm, AmountField, LoadState, Screen, accountLabel, amountFrom, errorText, notifyBankingChange, textField, useBankData } from "./controls";
+import {
+  AccountSelect,
+  ActionForm,
+  AmountField,
+  ErrorBanner,
+  LoadState,
+  Screen,
+  accountLabel,
+  amountFrom,
+  errorText,
+  fieldClassName,
+  notifyBankingChange,
+  textField,
+  useBankData,
+} from "./controls";
 import { androidExport, exportOnAndroid, saveFile } from "./export";
 import { PaymentReview, type Payment } from "./PaymentReview";
 
@@ -99,25 +113,49 @@ function Scanner({ resolve }: { resolve: (uri: string) => Promise<void> }) {
     } catch (cause) { setError(errorText(cause)); }
   }
 
-  return <div className="bank-stack">
-    {scan && <div className="qr-view"><video ref={video} playsInline muted /><div aria-hidden /></div>}
-    <div className="bank-actions">
-      <Button variant="outline" onClick={() => { setError(""); setScan(!scan); }}><Camera /> {scan ? "Stop camera" : "Scan with camera"}</Button>
-      {track?.getCapabilities?.().torch && <Button aria-pressed={torch} variant="outline" onClick={async () => {
-        try {
-          await track.applyConstraints({ advanced: [{ torch: !torch } as MediaTrackConstraintSet] });
-          setTorch(!torch);
-        } catch (cause) { setError(errorText(cause)); }
-      }}><Flashlight /> Flashlight</Button>}
-      <label className="qr-import"><ImagePlus size={16} /> Import QR image
-        <input type="file" accept="image/*" className="sr-only" onChange={event => {
-          void importImage(event.currentTarget.files?.[0]);
-          event.currentTarget.value = "";
-        }} />
-      </label>
+  return (
+    <div className="flex flex-col gap-3.5">
+      {scan && (
+        <div className="relative aspect-[4/3] w-full max-w-md overflow-hidden rounded-2xl bg-secondary">
+          <video ref={video} playsInline muted className="h-full w-full object-cover" />
+          <div aria-hidden className="pointer-events-none absolute inset-[16%_22%] rounded-2xl border-2 border-primary-foreground shadow-[0_0_0_100vw_rgba(0,0,0,0.35)]" />
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" className="h-11 rounded-xl" onClick={() => { setError(""); setScan(!scan); }}>
+          <Camera className="size-4" /> {scan ? "Stop camera" : "Scan with camera"}
+        </Button>
+        {track?.getCapabilities?.().torch && (
+          <Button
+            aria-pressed={torch}
+            variant="outline"
+            className="h-11 rounded-xl"
+            onClick={async () => {
+              try {
+                await track.applyConstraints({ advanced: [{ torch: !torch } as MediaTrackConstraintSet] });
+                setTorch(!torch);
+              } catch (cause) { setError(errorText(cause)); }
+            }}
+          >
+            <Flashlight className="size-4" /> Flashlight
+          </Button>
+        )}
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-sm font-medium focus-within:ring-2 focus-within:ring-ring">
+          <ImagePlus size={16} /> Import QR image
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={event => {
+              void importImage(event.currentTarget.files?.[0]);
+              event.currentTarget.value = "";
+            }}
+          />
+        </label>
+      </div>
+      {error && <ErrorBanner message={error} />}
     </div>
-    {error && <p role="alert" className="bank-error">{error}</p>}
-  </div>;
+  );
 }
 
 export function UpiScreen({ activity }: { activity: (entry?: number) => void }) {
@@ -136,11 +174,11 @@ export function UpiScreen({ activity }: { activity: (entry?: number) => void }) 
   if (payment) return <PaymentReview payment={payment} back={() => setPayment(undefined)}
     done={() => { setPayment(undefined); setRecipient(undefined); }} activity={activity} />;
   return <Screen title={mode === "pay" ? "Scan & Pay" : "Receive money"}>
-    <div className="bank-stack">
-      <p className="bank-muted">Kama @kama addresses work within the sandbox.</p>
-      <div className="bank-actions">
-        <Button aria-pressed={mode === "pay"} variant={mode === "pay" ? "default" : "outline"} onClick={() => setMode("pay")}>Pay with UPI</Button>
-        <Button aria-pressed={mode === "receive"} variant={mode === "receive" ? "default" : "outline"} onClick={() => setMode("receive")}>Receive money</Button>
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">Kama @kama addresses work within the sandbox.</p>
+      <div className="flex flex-wrap gap-2">
+        <Button aria-pressed={mode === "pay"} className="h-11 rounded-xl" variant={mode === "pay" ? "default" : "outline"} onClick={() => setMode("pay")}>Pay with UPI</Button>
+        <Button aria-pressed={mode === "receive"} className="h-11 rounded-xl" variant={mode === "receive" ? "default" : "outline"} onClick={() => setMode("receive")}>Receive money</Button>
       </div>
       {!accounts.data ? <LoadState error={accounts.error} reload={accounts.reload} /> : mode === "receive"
         ? <Receive accounts={active} />
@@ -195,17 +233,17 @@ function Receive({ accounts }: { accounts: AccountInfo[] }) {
   }
 
   if (!handles.data) return <LoadState error={handles.error} reload={handles.reload} />;
-  return <div className="bank-stack">
-    {status && <p role="status">{status}</p>}
-    <ul className="bank-list">{active.map(handle => <li key={handle.id}>
-      <div><strong>{handle.vpa}</strong>{handle.is_primary && <p className="bank-muted">Primary address</p>}</div>
-      <div className="bank-actions">
-        <Button variant="outline" onClick={async () => {
+  return <div className="flex flex-col gap-4">
+    {status && <p role="status" className="text-sm text-muted-foreground">{status}</p>}
+    <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-4">{active.map(handle => <li key={handle.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+      <div><strong>{handle.vpa}</strong>{handle.is_primary && <p className="text-xs text-muted-foreground">Primary address</p>}</div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" className="h-11 rounded-xl" onClick={async () => {
           try { await navigator.clipboard.writeText(handle.vpa); setStatus("Address copied."); }
           catch (cause) { setStatus(errorText(cause)); }
         }}>Copy</Button>
-        {!handle.is_primary && <Button variant="outline" disabled={busy} onClick={() => change(handle.id, false)}>Set primary</Button>}
-        <Button variant="destructive" disabled={busy} onClick={() => change(handle.id, true)}>Delete</Button>
+        {!handle.is_primary && <Button variant="outline" className="h-11 rounded-xl" disabled={busy} onClick={() => change(handle.id, false)}>Set primary</Button>}
+        <Button variant="destructive" className="h-11 rounded-xl" disabled={busy} onClick={() => change(handle.id, true)}>Delete</Button>
       </div>
     </li>)}</ul>
     {edit || !active.length ? <ActionForm label="Create address" submit={async form => {
@@ -216,18 +254,18 @@ function Receive({ accounts }: { accounts: AccountInfo[] }) {
       notifyBankingChange();
     }}>
       <AccountSelect accounts={accounts} />
-      <label>New address<input name="vpa" placeholder="name@kama" required autoCapitalize="none" /></label>
-    </ActionForm> : <Button variant="outline" onClick={() => setEdit(true)}>Add an address</Button>}
+      <label className="flex flex-col gap-1.5 text-sm font-medium">New address<input name="vpa" placeholder="name@kama" required autoCapitalize="none" className={fieldClassName} /></label>
+    </ActionForm> : <Button variant="outline" className="h-11 rounded-xl" onClick={() => setEdit(true)}>Add an address</Button>}
     {active.length > 0 && <ActionForm label="Generate payment QR" submit={async form => {
       const amount = textField(form, "amount") ? amountFrom(form) : null;
       const payload = await apiRequest<UpiQrPayload>("/upi/qr", { method: "POST", body: { vpa: textField(form, "vpa"), amount } });
       setImage(await toDataURL(payload.uri, { width: 480, margin: 3 }));
     }}>
-      <label>QR address<select aria-label="QR address" name="vpa" defaultValue={active.find(h => h.is_primary)?.vpa}>{active.map(h => <option key={h.id}>{h.vpa}</option>)}</select></label>
-      <label>Request amount (optional)<input inputMode="decimal" name="amount" /></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">QR address<select aria-label="QR address" name="vpa" defaultValue={active.find(h => h.is_primary)?.vpa} className={fieldClassName}>{active.map(h => <option key={h.id}>{h.vpa}</option>)}</select></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Request amount (optional)<input inputMode="decimal" name="amount" className={fieldClassName} /></label>
     </ActionForm>}
     {image && <>
-      <img className="qr-image" src={image} alt="Kama payment QR code" />
+      <img className="aspect-square w-full max-w-60 rounded-2xl border border-border bg-card p-2" src={image} alt="Kama payment QR code" />
       <Button variant="outline" onClick={async () => {
         try { await saveFile(await (await fetch(image)).blob(), "kama-payment.png"); }
         catch (cause) { setStatus(errorText(cause)); }

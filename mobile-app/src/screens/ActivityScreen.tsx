@@ -6,7 +6,18 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { apiRequest } from "@/lib/api";
 import { formatPaise, parseRupeesToPaise } from "@/lib/money";
 import type { AccountInfo, Alert, Page, Transaction, TransferInfo } from "@/types/api";
-import { ActionForm, LoadState, Screen, dateTime, errorText, notifyBankingChange, textField, useBankData } from "@/features/banking/controls";
+import {
+  ActionForm,
+  ErrorBanner,
+  LoadState,
+  Screen,
+  dateTime,
+  errorText,
+  fieldClassName,
+  notifyBankingChange,
+  textField,
+  useBankData,
+} from "@/features/banking/controls";
 
 type ActivityTab = "transactions" | "notifications";
 interface ActivityScreenProps {
@@ -80,42 +91,42 @@ export function ActivityScreen({ initialTab = "transactions", account, entry, ba
   }
 
   return <Screen title={account ? "Account activity" : "Activity"} back={back}>
-    <div className="bank-stack">
-      {!account && <div className="bank-actions">
-        <Button aria-pressed={tab === "transactions"} variant={tab === "transactions" ? "default" : "outline"} onClick={() => setTab("transactions")}>Transactions</Button>
-        <Button aria-pressed={tab === "notifications"} variant={tab === "notifications" ? "default" : "outline"} onClick={() => setTab("notifications")}><Bell /> Notifications</Button>
+    <div className="flex flex-col gap-4">
+      {!account && <div className="flex flex-wrap gap-2">
+        <Button className="h-11 rounded-xl" aria-pressed={tab === "transactions"} variant={tab === "transactions" ? "default" : "outline"} onClick={() => setTab("transactions")}>Transactions</Button>
+        <Button className="h-11 rounded-xl" aria-pressed={tab === "notifications"} variant={tab === "notifications" ? "default" : "outline"} onClick={() => setTab("notifications")}><Bell className="size-4" /> Notifications</Button>
       </div>}
-      {message && <p role="alert" className="bank-error">{message}</p>}
-      {tab === "transactions" ? <div className="bank-actions">
-        {["", "credit", "debit"].map((type, index) => <Button key={type} variant={(filters.type ?? "") === type ? "default" : "outline"}
+      {message && <ErrorBanner message={message} />}
+      {tab === "transactions" ? <div className="flex flex-wrap gap-2">
+        {["", "credit", "debit"].map((type, index) => <Button key={type} className="h-11 rounded-xl" variant={(filters.type ?? "") === type ? "default" : "outline"}
           aria-pressed={(filters.type ?? "") === type} onClick={() => setFilters(old => {
             const next = { ...old };
             if (type) next.type = type; else delete next.type;
             return next;
           })}>{["All", "Incoming", "Outgoing"][index]}</Button>)}
-        <Button variant="ghost" onClick={() => setSheet(true)}><SlidersHorizontal /> Filters</Button>
-      </div> : <Button variant="outline" onClick={() => markRead()}>Mark all as read</Button>}
+        <Button variant="ghost" className="h-11 rounded-xl" onClick={() => setSheet(true)}><SlidersHorizontal className="size-4" /> Filters</Button>
+      </div> : <Button variant="outline" className="h-11 rounded-xl" onClick={() => markRead()}>Mark all as read</Button>}
       {!items && <LoadState error={loadError} reload={() => load()} />}
-      {items && loadError && <p role="alert" className="bank-error">{loadError}</p>}
-      {items?.length === 0 && <p className="bank-muted">{tab === "transactions" ? "No transactions match." : "You’re all caught up."}</p>}
-      {tab === "transactions" ? [...groups].map(([day, rows]) => <section key={day}>
-        <h2 className="bank-muted">{day}</h2>
-        <ul>{rows.map(item => <li key={item.id}>
-          <button type="button" className="transaction-row" onClick={() => onTransaction(item.id)}>
-            <span className="transaction-icon">{item.type === "credit" ? <ArrowDownLeft aria-hidden /> : <ArrowUpRight aria-hidden />}</span>
-            <span><strong>{item.description || item.category}</strong><small>{item.type === "credit" ? "Incoming" : "Outgoing"} · Account #{item.account_id}</small></span>
-            <strong>{item.type === "credit" ? "+" : "−"}{formatPaise(Math.abs(item.amount))}</strong>
+      {items && loadError && <ErrorBanner message={loadError} />}
+      {items?.length === 0 && <p className="text-sm text-muted-foreground">{tab === "transactions" ? "No transactions match." : "You’re all caught up."}</p>}
+      {tab === "transactions" ? [...groups].map(([day, rows]) => <section key={day} className="space-y-1.5">
+        <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{day}</h2>
+        <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-3">{rows.map(item => <li key={item.id}>
+          <button type="button" className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3 text-left active:opacity-80" onClick={() => onTransaction(item.id)}>
+            <span className="grid size-9 place-items-center rounded-xl bg-muted text-primary">{item.type === "credit" ? <ArrowDownLeft className="size-4" aria-hidden /> : <ArrowUpRight className="size-4" aria-hidden />}</span>
+            <span className="min-w-0"><strong className="block truncate text-sm font-medium">{item.description || item.category}</strong><small className="block text-xs text-muted-foreground">{item.type === "credit" ? "Incoming" : "Outgoing"} · Account #{item.account_id}</small></span>
+            <strong className="text-right text-sm font-semibold tabular-nums">{item.type === "credit" ? "+" : "−"}{formatPaise(Math.abs(item.amount))}</strong>
           </button>
         </li>)}</ul>
-      </section>) : <ul className="bank-list">{(items as Alert[] | undefined)?.map(alert => <li key={alert.id}>
+      </section>) : <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-4">{(items as Alert[] | undefined)?.map(alert => <li key={alert.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
         <div><strong className="capitalize">{alert.event.replace(/_/g, " ")}</strong>
-          <p>{dateTime(alert.created_at)}</p>{!alert.read_at && <Badge>Unread</Badge>}</div>
-        <div className="bank-actions">
-          <Button variant="outline" onClick={() => markRead(alert.id, alert.entry_id)}>View activity</Button>
-          {!alert.read_at && <Button variant="ghost" onClick={() => markRead(alert.id)}>Mark read</Button>}
+          <p className="text-xs text-muted-foreground">{dateTime(alert.created_at)}</p>{!alert.read_at && <Badge className="mt-1">Unread</Badge>}</div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="h-11 rounded-xl" onClick={() => markRead(alert.id, alert.entry_id)}>View activity</Button>
+          {!alert.read_at && <Button variant="ghost" className="h-11 rounded-xl" onClick={() => markRead(alert.id)}>Mark read</Button>}
         </div>
       </li>)}</ul>}
-      {items && page?.cursor != null && <Button disabled={busy} variant="outline" onClick={() => load(page.cursor ?? undefined)}>{busy ? "Loading…" : "Load more"}</Button>}
+      {items && page?.cursor != null && <Button disabled={busy} variant="outline" className="h-11 rounded-xl" onClick={() => load(page.cursor ?? undefined)}>{busy ? "Loading…" : "Load more"}</Button>}
     </div>
     <Sheet open={sheet} onOpenChange={setSheet}>
       <SheetContent side="bottom" className="rounded-t-2xl pb-6">
@@ -138,19 +149,19 @@ export function ActivityScreen({ initialTab = "transactions", account, entry, ba
           setFilters(next);
           setSheet(false);
         }}>
-          <label>Search<input name="q" type="search" defaultValue={filters.q} /></label>
-          <label>Category<select aria-label="Category" name="category" defaultValue={filters.category ?? ""}>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">Search<input name="q" type="search" defaultValue={filters.q} className={fieldClassName} /></label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">Category<select aria-label="Category" name="category" defaultValue={filters.category ?? ""} className={fieldClassName}>
             <option value="">All categories</option><option>deposit</option><option>withdrawal</option><option>transfer</option><option>legacy</option>
           </select></label>
-          {!account && <label>Account<select aria-label="Account" name="account_id" defaultValue={filters.account_id ?? ""}>
+          {!account && <label className="flex flex-col gap-1.5 text-sm font-medium">Account<select aria-label="Account" name="account_id" defaultValue={filters.account_id ?? ""} className={fieldClassName}>
             <option value="">All accounts</option>{accountData.data?.map(a => <option value={a.id} key={a.id}>{a.nickname || "Kama INR"} · {a.account_number.slice(-4)}</option>)}
           </select></label>}
-          <label>From date<input type="date" name="from_date" defaultValue={filters.from_date} /></label>
-          <label>To date<input type="date" name="to_date" defaultValue={filters.to_date} /></label>
-          <label>Minimum amount (₹)<input name="min_amount" inputMode="decimal" defaultValue={filters.min_amount === undefined ? "" : (Number(filters.min_amount) / 100).toFixed(2)} /></label>
-          <label>Maximum amount (₹)<input name="max_amount" inputMode="decimal" defaultValue={filters.max_amount === undefined ? "" : (Number(filters.max_amount) / 100).toFixed(2)} /></label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">From date<input type="date" name="from_date" defaultValue={filters.from_date} className={fieldClassName} /></label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">To date<input type="date" name="to_date" defaultValue={filters.to_date} className={fieldClassName} /></label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">Minimum amount (₹)<input name="min_amount" inputMode="decimal" defaultValue={filters.min_amount === undefined ? "" : (Number(filters.min_amount) / 100).toFixed(2)} className={fieldClassName} /></label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">Maximum amount (₹)<input name="max_amount" inputMode="decimal" defaultValue={filters.max_amount === undefined ? "" : (Number(filters.max_amount) / 100).toFixed(2)} className={fieldClassName} /></label>
         </ActionForm>
-        <Button variant="ghost" onClick={() => { setFilters({}); setSheet(false); }}>Clear filters</Button>
+        <Button variant="ghost" className="mt-2 h-11 w-full rounded-xl" onClick={() => { setFilters({}); setSheet(false); }}>Clear filters</Button>
       </SheetContent>
     </Sheet>
   </Screen>;
@@ -161,17 +172,17 @@ export function TransactionDetail({ id, back, dispute }: { id: number; back: () 
   const related = useBankData<TransferInfo>(item.data?.transfer_id ? `/transfers/${item.data.transfer_id}` : null);
   const row = item.data;
   return <Screen title="Transaction details" back={back}>
-    {!row ? <LoadState error={item.error} reload={item.reload} /> : <div className="bank-stack">
-      <div className="bank-result"><span>{row.type === "credit" ? "Money in" : "Money out"}</span><strong>{formatPaise(Math.abs(row.amount))}</strong></div>
-      <dl className="bank-details">
-        <div><dt>Category</dt><dd className="capitalize">{row.category}</dd></div>
-        <div><dt>Time</dt><dd>{dateTime(row.created_at)}</dd></div>
-        <div><dt>Account</dt><dd>#{row.account_id}</dd></div>
-        {row.description && <div><dt>Description</dt><dd>{row.description}</dd></div>}
-        {row.balance_after != null && <div><dt>Balance after transaction</dt><dd>{formatPaise(row.balance_after)}</dd></div>}
-        {row.reference_number && <div><dt>Reference</dt><dd>{row.reference_number}</dd></div>}
-        {row.transfer_id && <div><dt>Related transfer</dt><dd>#{row.transfer_id}</dd></div>}
-        {related.data && <div><dt>Transfer status</dt><dd>{related.data.status}</dd></div>}
+    {!row ? <LoadState error={item.error} reload={item.reload} /> : <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1 py-2"><span className="text-sm text-muted-foreground">{row.type === "credit" ? "Money in" : "Money out"}</span><strong className="text-3xl font-bold tabular-nums">{formatPaise(Math.abs(row.amount))}</strong></div>
+      <dl className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">
+        <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Category</dt><dd className="font-semibold capitalize">{row.category}</dd></div>
+        <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Time</dt><dd className="font-semibold">{dateTime(row.created_at)}</dd></div>
+        <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Account</dt><dd className="font-semibold">#{row.account_id}</dd></div>
+        {row.description && <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Description</dt><dd className="font-semibold">{row.description}</dd></div>}
+        {row.balance_after != null && <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Balance after transaction</dt><dd className="font-semibold tabular-nums">{formatPaise(row.balance_after)}</dd></div>}
+        {row.reference_number && <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Reference</dt><dd className="font-mono font-semibold">{row.reference_number}</dd></div>}
+        {row.transfer_id && <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Related transfer</dt><dd className="font-semibold">#{row.transfer_id}</dd></div>}
+        {related.data && <div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Transfer status</dt><dd className="font-semibold capitalize">{related.data.status}</dd></div>}
       </dl>
       {related.error && <p role="status">{related.error}</p>}
       {row.type === "debit" && <Button variant="outline" onClick={() => dispute(row)}>Dispute this debit</Button>}
