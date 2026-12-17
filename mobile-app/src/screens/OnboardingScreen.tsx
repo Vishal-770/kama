@@ -1,96 +1,52 @@
-import { ArrowRight, Building2, QrCode, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Building2, QrCode, ShieldCheck } from "lucide-react";
 import onboardingVendor from "@/assets/onboarding-vendor.png";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 
 interface OnboardingScreenProps {
   onGetStarted: () => void;
   onSignIn: () => void;
 }
 
-const HIGHLIGHTS = [
-  { icon: Building2, title: "Accounts A–W", subtitle: "Savings & Business" },
-  { icon: QrCode, title: "UPI & QR", subtitle: "Instant & Lite" },
-  { icon: ShieldCheck, title: "KYC & GST", subtitle: "Verified Records" },
+const highlights = [
+  { icon: Building2, title: "Accounts", subtitle: "Savings & business" },
+  { icon: QrCode, title: "Payments", subtitle: "UPI & QR" },
+  { icon: ShieldCheck, title: "Records", subtitle: "KYC & GST" },
 ];
 
 export function OnboardingScreen({ onGetStarted, onSignIn }: OnboardingScreenProps) {
   return (
-    <div className="flex flex-1 flex-col justify-between bg-background px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-      {/* Brand header */}
-      <header className="flex items-center gap-2.5">
-        <img
-          src="/logo.png"
-          alt="Kama logo"
-          className="size-9 rounded-xl object-contain"
-        />
-        <span className="text-xl font-bold tracking-tight text-foreground">
+    <main className="kama-welcome flex flex-1 flex-col">
+      <header className="flex items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] text-white">
+        <div className="flex items-center gap-2 text-xl font-medium tracking-tight">
+          <img src="/logo.png" alt="" className="size-9 rounded-xl bg-white object-contain" />
           Kama
-        </span>
+        </div>
+        <Button variant="ghost" className="rounded-full border-white/25 px-5" onClick={onSignIn}>Sign in</Button>
       </header>
-
-      {/* Hero Copy + Framed Illustration */}
-      <section className="flex flex-1 flex-col justify-center gap-5 py-4">
-        <div className="space-y-2">
-          <h1 className="text-[1.85rem] leading-[1.15] font-bold tracking-tight text-foreground">
-            From daily work to credible banking
-          </h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Open savings, Jan Dhan, or business accounts, pay with UPI & QR, and build verified financial records.
-          </p>
-        </div>
-
-        {/* Clean framed hero visual */}
-        <div className="relative flex h-64 w-full items-end justify-center overflow-hidden rounded-3xl border border-primary/15 bg-gradient-to-b from-primary/12 via-primary/6 to-card">
-          <div
-            aria-hidden="true"
-            className="absolute top-6 size-48 rounded-full bg-primary/15 blur-2xl"
-          />
-          <img
-            src={onboardingVendor}
-            alt="Small business owner using Kama on smartphone"
-            className="relative z-10 h-[94%] w-auto object-contain object-bottom mix-blend-multiply dark:mix-blend-normal"
-          />
-        </div>
-
-        {/* Uniform 3-card feature strip */}
-        <div className="grid grid-cols-3 gap-2.5">
-          {HIGHLIGHTS.map(({ icon: Icon, title, subtitle }) => (
-            <Card key={title} className="border-border bg-card shadow-none">
-              <CardContent className="flex flex-col items-center gap-1.5 p-3 text-center">
-                <span className="grid size-9 place-items-center rounded-xl bg-primary/12 text-primary">
-                  <Icon className="size-4" />
-                </span>
-                <p className="text-xs font-semibold leading-tight text-foreground">
-                  {title}
-                </p>
-                <p className="text-[11px] leading-tight text-muted-foreground">
-                  {subtitle}
-                </p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+      <section className="flex flex-1 flex-col items-center justify-end px-4 pt-9 text-center text-white">
+        <h1 className="max-w-[16ch] text-[clamp(2rem,9.2vw,3rem)] leading-[1.1] font-medium tracking-tight text-balance">
+          Banking for the way you work
+        </h1>
+        <p className="mt-3 max-w-sm text-sm leading-relaxed text-balance text-white/80">
+          Pay with UPI, track your earnings and build an income record as you go.
+        </p>
+        <img src={onboardingVendor} alt="" className="mt-5 h-[clamp(11rem,35dvh,25rem)] object-contain" />
       </section>
-
-      {/* Bottom CTAs */}
-      <footer className="flex flex-col gap-2.5">
-        <Button
-          type="button"
-          className="h-12 w-full rounded-xl text-sm font-semibold shadow-sm active:scale-[0.98]"
-          onClick={onGetStarted}
-        >
-          Get started <ArrowRight className="size-4" />
+      <footer className="px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <ul className="grid grid-cols-3 gap-2">
+          {highlights.map(({ icon: Icon, title, subtitle }) => (
+            <li key={title} className="flex flex-col items-center rounded-2xl bg-background px-1 py-4 text-center shadow-xs">
+              <Icon className="mb-3 size-5 text-primary" />
+              <span className="text-sm font-medium">{title}</span>
+              <span className="mt-1 text-xs text-muted-foreground">{subtitle}</span>
+            </li>
+          ))}
+        </ul>
+        <Button className="relative mt-6 min-h-13 w-full text-base" onClick={onGetStarted}>
+          Get started <span className="absolute right-1.5 grid size-10 place-items-center rounded-full bg-navy text-lime"><ArrowUpRight /></span>
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-11 w-full rounded-xl text-sm font-medium active:scale-[0.98]"
-          onClick={onSignIn}
-        >
-          I already have an account
-        </Button>
+        <p className="mt-4 text-center text-xs text-muted-foreground">Sandbox banking with simulated funds</p>
       </footer>
-    </div>
+    </main>
   );
 }

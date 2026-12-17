@@ -253,7 +253,7 @@ export function RailsAndGroupsScreen({ back }: { back: () => void }) {
   }
 
   return (
-    <Screen title="Cash, Cheques, Wallets & SHG" back={back}>
+    <Screen title="Cash and groups" back={back}>
       <Tabs value={tab} onValueChange={setTab} className="flex flex-col gap-4">
         <TabsList className="grid h-11 w-full grid-cols-4 rounded-xl bg-muted p-1">
           <TabsTrigger value="cash" className="rounded-lg text-xs">Cash</TabsTrigger>
@@ -275,7 +275,7 @@ export function RailsAndGroupsScreen({ back }: { back: () => void }) {
                   <form onSubmit={handleCashSubmit} className="space-y-3">
                     <div className="flex items-center gap-2 text-sm font-semibold">
                       <Banknote className="size-4 text-primary" />
-                      <span>Cash Channel Operations</span>
+                      <span>Cash transactions</span>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <Button type="button" variant={cashDir === "deposit" ? "default" : "outline"} className="h-11 rounded-xl" onClick={() => setCashDir("deposit")}>

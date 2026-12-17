@@ -59,7 +59,7 @@ const QUICK_QUESTIONS = [
   "Where did my money go this month?",
   "How much did I earn this month?",
   "What was my cash flow this month?",
-  "To claim a loan of 1 crore how much do I need to earn?",
+  "What income would I need for a ₹1 crore loan?",
   "Show my latest five payments",
 ];
 
@@ -221,7 +221,7 @@ export function AskKamaScreen({
   return (
     <div className="flex h-dvh flex-col overflow-x-hidden bg-background text-foreground">
       {/* Compact Header */}
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-1.5 border-b border-border bg-background/95 px-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 backdrop-blur-sm">
+      <header className="kama-bar sticky top-0 z-20 flex items-center justify-between gap-1.5 border-b border-border bg-background/95 px-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 backdrop-blur-sm">
         <div className="flex min-w-0 items-center gap-1.5">
           <Button
             type="button"
@@ -238,7 +238,7 @@ export function AskKamaScreen({
               Ask Kama
             </h1>
             <p className="truncate text-[11px] text-muted-foreground">
-              Personalized · AayVoice
+              Voice and text
             </p>
           </div>
         </div>
@@ -388,17 +388,17 @@ export function AskKamaScreen({
             <span>Loading Ask Kama…</span>
           </div>
         ) : messages.length === 0 ? (
-          <Card className="border-border bg-card">
-            <CardContent className="space-y-4 p-4">
-              <div className="flex items-start gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary">
+          <Card className="bg-transparent py-0">
+            <CardContent className="space-y-5 px-0">
+              <div className="flex flex-col items-start gap-3 rounded-2xl bg-linear-to-br from-navy to-teal p-5 text-white">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-lime text-navy">
                   <Sparkles className="size-5" />
                 </div>
                 <div className="space-y-1">
-                  <h2 className="text-sm font-semibold">
+                  <h2 className="text-xl font-medium tracking-tight">
                     Ask Kama about your money
                   </h2>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
+                  <p className="text-sm leading-relaxed text-white/80">
                     Ask by typing or voice about your spending, earnings, cash
                     flow, commitments, or loan plans. Every figure traces back to
                     your Kama records.
@@ -406,14 +406,14 @@ export function AskKamaScreen({
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="grid gap-2">
                 {QUICK_QUESTIONS.map((q) => (
                   <button
                     key={q}
                     type="button"
                     disabled={isSending}
                     onClick={() => void sendMessage(q)}
-                    className="min-h-11 rounded-xl border border-border bg-background px-3 py-2 text-left text-xs font-medium text-foreground transition-colors active:scale-[0.98]"
+                    className="min-h-11 rounded-xl bg-card px-4 py-3 text-left text-sm font-medium text-foreground transition-colors active:scale-[0.98]"
                   >
                     {q}
                   </button>

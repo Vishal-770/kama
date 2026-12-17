@@ -206,7 +206,7 @@ export function CardsScreen({ activity }: { activity: (entry?: number) => void }
                     className={cn(
                       "flex flex-col gap-3 rounded-2xl p-5 shadow-sm",
                       item.status === "active"
-                        ? "bg-primary text-primary-foreground"
+                        ? "bg-linear-to-br from-navy to-teal text-white"
                         : "bg-muted text-muted-foreground",
                     )}
                   >

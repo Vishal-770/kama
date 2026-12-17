@@ -58,7 +58,7 @@ export function notifyBankingChange() {
 export function Screen({ title, children, back }: { title: string; children: ReactNode; back?: () => void }) {
   return (
     <section className="flex min-w-0 flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-10 flex items-center gap-2.5 border-b border-border bg-background/95 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
+      <header className="kama-bar sticky top-0 z-10 flex items-center gap-2.5 border-b border-border bg-background/95 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
         {back && (
           <Button
             variant="ghost"
@@ -70,7 +70,7 @@ export function Screen({ title, children, back }: { title: string; children: Rea
             <ArrowLeft className="size-5" />
           </Button>
         )}
-        <h1 className="truncate text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="min-w-0 text-[1.4rem] leading-tight font-medium tracking-tight">{title}</h1>
       </header>
       <div className="px-4 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">{children}</div>
     </section>
@@ -173,7 +173,7 @@ export function ActionForm({ children, submit, label }: {
   const submitting = useRef(false);
   return (
     <form
-      className="flex min-w-0 flex-col gap-3.5 rounded-2xl border border-border bg-card p-4 shadow-xs"
+      className="flex min-w-0 flex-col gap-4 rounded-2xl bg-card p-4"
       onSubmit={async event => {
         event.preventDefault();
         if (submitting.current) return;

@@ -93,12 +93,12 @@ export function ActivityScreen({ initialTab = "transactions", account, entry, ba
 
   return <Screen title={account ? "Account activity" : "Activity"} back={back}>
     <div className="flex flex-col gap-4">
-      {!account && <div className="flex flex-wrap gap-2">
+      {!account && <div className="kama-segments grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
         <Button className="h-11 rounded-xl" aria-pressed={tab === "transactions"} variant={tab === "transactions" ? "default" : "outline"} onClick={() => setTab("transactions")}>Transactions</Button>
         <Button className="h-11 rounded-xl" aria-pressed={tab === "notifications"} variant={tab === "notifications" ? "default" : "outline"} onClick={() => setTab("notifications")}><Bell className="size-4" /> Notifications</Button>
       </div>}
       {message && <ErrorBanner message={message} />}
-      {tab === "transactions" ? <div className="flex flex-wrap gap-2">
+      {tab === "transactions" ? <div className="kama-filters flex flex-wrap gap-1">
         {["", "credit", "debit"].map((type, index) => <Button key={type} className="h-11 rounded-xl" variant={(filters.type ?? "") === type ? "default" : "outline"}
           aria-pressed={(filters.type ?? "") === type} onClick={() => setFilters(old => {
             const next = { ...old };

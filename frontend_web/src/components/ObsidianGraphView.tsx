@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Maximize2, Minimize2, RotateCcw, Search, Sparkles, ZoomIn, ZoomOut } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Maximize2, Minimize2, RotateCcw, Search, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Toggle } from "@/components/ui/toggle";
 import type { AssessmentResponse } from "../services/adminService";
 
 type GraphData = AssessmentResponse["graph_data"];
@@ -14,28 +13,29 @@ interface SimNode extends GraphNode {
   y: number;
 }
 
-function readThemePalette() {
-  const s = getComputedStyle(document.documentElement);
-  const v = (name: string, fb: string) => s.getPropertyValue(name).trim() || fb;
+function readThemePalette(canvas: HTMLCanvasElement) {
+  const s = getComputedStyle(canvas);
+  const v = (name: string) => s.getPropertyValue(name).trim();
   return {
-    bg: v("--background", "#ffffff"),
-    card: v("--card", "#ffffff"),
-    fg: v("--foreground", "#000000"),
-    mutedFg: v("--muted-foreground", "#666666"),
-    border: v("--border", "#e5e7eb"),
-    primary: v("--primary", "#10b981"),
-    destructive: v("--destructive", "#ef4444"),
-    chart1: v("--chart-1", "#10b981"),
-    chart2: v("--chart-2", "#22c55e"),
-    chart3: v("--chart-3", "#ef4444"),
-    chart4: v("--chart-4", "#38bdf8"),
-    chart5: v("--chart-5", "#f59e0b"),
+    bg: v("--background"),
+    fg: v("--foreground"),
+    mutedFg: v("--muted-foreground"),
+    border: v("--border"),
+    primary: v("--primary"),
+    destructive: v("--destructive"),
+    chart1: v("--chart-1"),
+    chart2: v("--chart-2"),
+    chart3: v("--chart-3"),
+    chart4: v("--chart-4"),
+    chart5: v("--chart-5"),
   };
 }
 
 function buildPositions(nodes: GraphNode[]): Record<string, SimNode> {
   const map: Record<string, SimNode> = {};
-  const core = nodes.filter((n) => ["person", "account", "business", "device", "loan", "shg"].includes(n.type));
+  const core = nodes.filter((n) =>
+    ["person", "account", "business", "device", "loan", "shg"].includes(n.type),
+  );
   const cps = nodes.filter((n) => n.type === "counterparty");
   const txns = nodes.filter((n) => n.type === "transaction");
 
@@ -71,17 +71,26 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
   const [expanded, setExpanded] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(graph.nodes[0]?.id ?? null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [themeTick, setThemeTick] = useState(0);
+  const [canvasRevision, setCanvasRevision] = useState(0);
 
   const [cam, setCam] = useState({ x: 0, y: 0, zoom: 0.72 });
-  const dragRef = useRef<{ mode: "pan" | "node"; nodeId?: string; lastX: number; lastY: number } | null>(null);
+  const dragRef = useRef<{ mode: "pan" | "node"; nodeId?: string; lastX: number; lastY: number } | null>(
+    null,
+  );
   const [nodeOverrides, setNodeOverrides] = useState<Record<string, { x: number; y: number }>>({});
 
-  // Re-render canvas whenever .dark class toggles on <html>
   useEffect(() => {
-    const obs = new MutationObserver(() => setThemeTick((t) => t + 1));
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    return () => obs.disconnect();
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const redraw = () => setCanvasRevision((revision) => revision + 1);
+    const themeObserver = new MutationObserver(redraw);
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    const sizeObserver = new ResizeObserver(redraw);
+    sizeObserver.observe(canvas);
+    return () => {
+      themeObserver.disconnect();
+      sizeObserver.disconnect();
+    };
   }, []);
 
   const basePositions = useMemo(() => buildPositions(graph.nodes), [graph.nodes]);
@@ -91,7 +100,12 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
     return graph.nodes.filter((n) => {
       if (!showTxns && n.type === "transaction") return false;
       if (fraudOnly && n.risk !== "high" && n.type !== "person") return false;
-      if (q && n.type === "transaction" && !n.label.toLowerCase().includes(q) && !n.meta.toLowerCase().includes(q)) {
+      if (
+        q &&
+        n.type === "transaction" &&
+        !n.label.toLowerCase().includes(q) &&
+        !n.meta.toLowerCase().includes(q)
+      ) {
         return false;
       }
       return true;
@@ -125,7 +139,7 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const pal = readThemePalette();
+    const pal = readThemePalette(canvas);
     const typeColor: Record<string, string> = {
       person: pal.primary,
       account: pal.chart4,
@@ -145,15 +159,15 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
     if (!ctx) return;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = pal.card;
+    ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, rect.width, rect.height);
 
     // Dot grid using border token
     ctx.fillStyle = pal.border;
     const step = 28 * cam.zoom;
     if (step > 8) {
-      const ox = ((rect.width / 2 + cam.x * cam.zoom) % step + step) % step;
-      const oy = ((rect.height / 2 + cam.y * cam.zoom) % step + step) % step;
+      const ox = (((rect.width / 2 + cam.x * cam.zoom) % step) + step) % step;
+      const oy = (((rect.height / 2 + cam.y * cam.zoom) % step) + step) % step;
       for (let gx = ox; gx < rect.width; gx += step) {
         for (let gy = oy; gy < rect.height; gy += step) {
           ctx.fillRect(gx, gy, 1.4, 1.4);
@@ -189,9 +203,13 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
       const isSelected = n.id === selectedId;
       const isSearchHit = q && n.label.toLowerCase().includes(q);
       const r =
-        n.type === "person" ? 16 :
-        n.type === "account" || n.type === "business" ? 10 :
-        n.type === "transaction" ? 4.2 : 7.5;
+        n.type === "person"
+          ? 16
+          : n.type === "account" || n.type === "business"
+            ? 10
+            : n.type === "transaction"
+              ? 4.2
+              : 7.5;
 
       ctx.globalAlpha = active ? 1 : 0.16;
       ctx.beginPath();
@@ -214,7 +232,19 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
       }
     }
     ctx.restore();
-  }, [visibleNodes, visibleEdges, cam, focusId, connectedIds, selectedId, hoveredId, nodeOverrides, search, expanded, themeTick]);
+  }, [
+    visibleNodes,
+    visibleEdges,
+    cam,
+    focusId,
+    connectedIds,
+    selectedId,
+    hoveredId,
+    nodeOverrides,
+    search,
+    expanded,
+    canvasRevision,
+  ]);
 
   function screenToWorld(clientX: number, clientY: number) {
     const canvas = canvasRef.current;
@@ -242,57 +272,83 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
   );
 
   return (
-    <Card className="overflow-hidden border-border bg-card text-card-foreground">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-        <div className="flex items-center gap-2.5">
-          <Sparkles className="size-4 text-primary" />
-          <span className="text-sm font-semibold">Obsidian Entity &amp; Transaction Graph</span>
-          <Badge variant="secondary" className="font-mono text-[10px]">
-            {visibleNodes.length} / {graph.nodes.length} nodes · {visibleEdges.length} edges
-          </Badge>
+    <section aria-labelledby="graph-heading" className="min-w-0 border-y">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b py-4">
+        <div>
+          <h2 id="graph-heading" className="admin-section-title">
+            Transaction network
+          </h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {visibleNodes.length} of {graph.nodes.length} nodes · {visibleEdges.length} connections
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-44">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
+          <InputGroup className="w-44">
+            <InputGroupAddon>
+              <Search aria-hidden="true" />
+            </InputGroupAddon>
+            <InputGroupInput
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter nodes..."
-              className="h-8 pl-8 text-xs"
+              aria-label="Filter network nodes"
+              placeholder="Filter nodes"
             />
-          </div>
-          <Button size="sm" variant={showTxns ? "default" : "outline"} onClick={() => setShowTxns((v) => !v)} className="h-8 text-xs">
-            {showTxns ? "All Txn Nodes On" : "Summary Only"}
-          </Button>
-          <Button size="sm" variant={fraudOnly ? "destructive" : "outline"} onClick={() => setFraudOnly((v) => !v)} className="h-8 text-xs">
-            Fraud Only
-          </Button>
-          <Button size="icon" variant="outline" className="size-8" onClick={() => setCam((c) => ({ ...c, zoom: Math.min(3, c.zoom * 1.25) }))}>
+          </InputGroup>
+          <Toggle variant="outline" pressed={showTxns} onPressedChange={setShowTxns}>
+            Transactions
+          </Toggle>
+          <Toggle variant="outline" pressed={fraudOnly} onPressedChange={setFraudOnly}>
+            Fraud only
+          </Toggle>
+          <Button
+            size="icon"
+            variant="outline"
+            className="size-8"
+            aria-label="Zoom in"
+            onClick={() => setCam((c) => ({ ...c, zoom: Math.min(3, c.zoom * 1.25) }))}
+          >
             <ZoomIn className="size-3.5" />
           </Button>
-          <Button size="icon" variant="outline" className="size-8" onClick={() => setCam((c) => ({ ...c, zoom: Math.max(0.25, c.zoom * 0.8) }))}>
+          <Button
+            size="icon"
+            variant="outline"
+            className="size-8"
+            aria-label="Zoom out"
+            onClick={() => setCam((c) => ({ ...c, zoom: Math.max(0.25, c.zoom * 0.8) }))}
+          >
             <ZoomOut className="size-3.5" />
           </Button>
-          <Button size="icon" variant="outline" className="size-8" onClick={() => { setCam({ x: 0, y: 0, zoom: 0.72 }); setNodeOverrides({}); }}>
+          <Button
+            size="icon"
+            variant="outline"
+            className="size-8"
+            aria-label="Reset network view"
+            onClick={() => {
+              setCam({ x: 0, y: 0, zoom: 0.72 });
+              setNodeOverrides({});
+            }}
+          >
             <RotateCcw className="size-3.5" />
           </Button>
-          <Button size="icon" variant="outline" className="size-8" onClick={() => setExpanded((e) => !e)}>
+          <Button
+            size="icon"
+            variant="outline"
+            className="size-8"
+            aria-label="Resize network view"
+            onClick={() => setExpanded((e) => !e)}
+          >
             {expanded ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
           </Button>
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-[1fr_290px]">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(13rem,18rem)]">
         <div className="relative">
           <canvas
             ref={canvasRef}
-            className={`w-full cursor-grab active:cursor-grabbing ${expanded ? "h-[78vh]" : "h-[520px]"}`}
-            onWheel={(e) => {
-              e.preventDefault();
-              const factor = e.deltaY < 0 ? 1.12 : 0.89;
-              setCam((c) => ({ ...c, zoom: Math.max(0.2, Math.min(3.5, c.zoom * factor)) }));
-            }}
+            aria-label="Applicant transaction network"
+            className={`block w-full cursor-grab active:cursor-grabbing ${expanded ? "h-[78vh]" : "h-[22rem] sm:h-[30rem]"}`}
             onMouseDown={(e) => {
               const w = screenToWorld(e.clientX, e.clientY);
               const hit = findNodeAt(w.x, w.y);
@@ -320,28 +376,52 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
               const w = screenToWorld(e.clientX, e.clientY);
               setHoveredId(findNodeAt(w.x, w.y)?.id ?? null);
             }}
-            onMouseUp={() => { dragRef.current = null; }}
-            onMouseLeave={() => { dragRef.current = null; setHoveredId(null); }}
+            onMouseUp={() => {
+              dragRef.current = null;
+            }}
+            onMouseLeave={() => {
+              dragRef.current = null;
+              setHoveredId(null);
+            }}
           />
-          <div className="flex flex-wrap gap-3 border-t border-border bg-muted/40 px-4 py-2 text-[10px] text-muted-foreground">
-            <span><span className="mr-1 inline-block size-2 rounded-full bg-primary" />Applicant</span>
-            <span><span className="mr-1 inline-block size-2 rounded-full bg-[var(--chart-4)]" />Account / Counterparty</span>
-            <span><span className="mr-1 inline-block size-2 rounded-full bg-[var(--chart-2)]" />Business</span>
-            <span><span className="mr-1 inline-block size-2 rounded-full bg-muted-foreground" />Transaction</span>
-            <span className="text-destructive"><span className="mr-1 inline-block size-2 rounded-full bg-destructive" />Fraud / Risk Flag</span>
+          <div className="flex flex-wrap gap-3 border-t border-border px-1 py-2 text-xs text-muted-foreground">
+            <span>
+              <span className="mr-1 inline-block size-2 bg-primary" />
+              Applicant
+            </span>
+            <span>
+              <span className="mr-1 inline-block size-2 bg-chart-4" />
+              Account / Counterparty
+            </span>
+            <span>
+              <span className="mr-1 inline-block size-2 bg-chart-2" />
+              Business
+            </span>
+            <span>
+              <span className="mr-1 inline-block size-2 bg-muted-foreground" />
+              Transaction
+            </span>
+            <span className="text-destructive">
+              <span className="mr-1 inline-block size-2 bg-destructive" />
+              Fraud / Risk Flag
+            </span>
           </div>
         </div>
 
-        <aside className="border-t border-border bg-muted/20 p-4 lg:border-t-0 lg:border-l">
-          <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Node Inspector</div>
+        <aside className="border-t border-border min-w-0 p-4 lg:border-t-0 lg:border-l">
+          <h3 className="text-sm font-semibold">Node details</h3>
           {selectedNode && (
             <div className="mt-2">
               <div className="flex items-center justify-between gap-2">
-                <Badge variant="outline" className="font-mono text-[10px] uppercase">{selectedNode.type}</Badge>
-                {selectedNode.risk === "high" && <Badge variant="destructive" className="font-mono text-[10px]">HIGH RISK</Badge>}
+                <span className="text-xs capitalize text-muted-foreground">{selectedNode.type}</span>
+                {selectedNode.risk === "high" && (
+                  <span className="text-xs font-medium text-destructive">High risk</span>
+                )}
               </div>
               <h3 className="mt-2 text-sm font-semibold">{selectedNode.label}</h3>
-              {selectedNode.meta && <p className="mt-1 font-mono text-xs text-accent-foreground">{selectedNode.meta}</p>}
+              {selectedNode.meta && (
+                <p className="mt-1 font-mono text-xs text-foreground">{selectedNode.meta}</p>
+              )}
 
               <div className="mt-4 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
                 Linked Edges ({selectedEdges.length})
@@ -352,19 +432,22 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
                   const otherNode = graph.nodes.find((n) => n.id === otherId);
                   const dir = e.source === selectedNode.id ? "→" : "←";
                   return (
-                    <button
+                    <Button
+                      variant="ghost"
                       key={e.id}
                       type="button"
                       onClick={() => setSelectedId(otherId)}
-                      className={`w-full rounded-md border px-2.5 py-2 text-left text-xs transition ${
-                        e.is_fraud
-                          ? "border-destructive/50 bg-destructive/10 text-destructive"
-                          : "border-border bg-card text-card-foreground hover:bg-accent"
+                      className={`block h-auto w-full rounded-none border-0 border-b px-0 py-2 text-left text-xs ${
+                        e.is_fraud ? "text-destructive" : ""
                       }`}
                     >
-                      <div className="truncate font-medium">{dir} {otherNode?.label ?? otherId}</div>
-                      <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">{e.kind} · {e.label}</div>
-                    </button>
+                      <div className="truncate font-medium">
+                        {dir} {otherNode?.label ?? otherId}
+                      </div>
+                      <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                        {e.kind} · {e.label}
+                      </div>
+                    </Button>
                   );
                 })}
               </div>
@@ -372,6 +455,6 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
           )}
         </aside>
       </div>
-    </Card>
+    </section>
   );
 }

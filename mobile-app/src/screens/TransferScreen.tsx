@@ -175,7 +175,7 @@ export function TransferScreen({ onBack, onSuccess }: TransferScreenProps) {
   }
   return (
     <div className="flex min-h-full flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-border bg-background/95 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-sm">
+      <header className="kama-bar sticky top-0 z-20 flex items-center gap-2 border-b border-border bg-background/95 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-sm">
         <Button
           type="button"
           variant="ghost"
@@ -189,7 +189,7 @@ export function TransferScreen({ onBack, onSuccess }: TransferScreenProps) {
         <div>
           <h1 className="text-base font-semibold tracking-tight">Send Money</h1>
           <p className="text-xs text-muted-foreground">
-            Idempotent INR transfer
+            Transfer to a Kama account
           </p>
         </div>
       </header>

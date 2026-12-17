@@ -433,9 +433,9 @@ export function Analytics({ back }: { back: () => void }) {
             <input type="date" name="to" defaultValue={cash.data.to_date} required className={fieldClassName} />
           </label>
         </ActionForm>
-        <h2 className="text-lg font-semibold">Cash flow</h2>
+        <h2 className="text-lg font-medium tracking-tight">Cash flow</h2>
         <BankBars values={{ "Money in": cash.data.incoming, "Money out": cash.data.outgoing, "Simulated deposits": cash.data.simulated_deposits }} />
-        <p className="text-sm">Net change <strong className="tabular-nums">{formatPaise(cash.data.net_change)}</strong></p>
+        <p className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-linear-to-r from-navy to-teal p-4 text-sm text-white">Net change <strong className="text-lg font-medium text-lime tabular-nums">{formatPaise(cash.data.net_change)}</strong></p>
         <MonthlyCashflow />
         <h2 className="text-lg font-semibold">Spending by category</h2>
         {spend.data.total > 0 ? <BankBars values={spend.data.categories} /> : <p className="text-sm text-muted-foreground">No spending for this period.</p>}

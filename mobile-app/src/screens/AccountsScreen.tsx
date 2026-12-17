@@ -393,7 +393,7 @@ export function AccountsScreen({ initialAction, onBack, onDetails }: {
     }} />;
   return (
     <div className="flex flex-1 flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-background/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-sm">
+      <header className="kama-bar sticky top-0 z-20 flex items-center justify-between border-b border-border bg-background/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-sm">
         <div className="flex min-w-0 items-center gap-2">
           <Button variant="ghost" size="icon" type="button" aria-label="Back" onClick={onBack}><ArrowLeft /></Button>
           <div>
@@ -464,15 +464,15 @@ export function AccountsScreen({ initialAction, onBack, onDetails }: {
                 className="overflow-hidden border-border bg-card py-0"
               >
                 {/* Virtual Card Header */}
-                <div className="bg-gradient-to-r from-secondary to-secondary/90 px-4 py-4 text-secondary-foreground">
+                <div className="bg-linear-to-br from-navy to-teal p-4 text-white">
                   <div className="flex items-center justify-between">
                     <div className="flex min-w-0 items-center gap-2">
-                      <CreditCard className="size-4 shrink-0 text-primary" />
+                      <CreditCard className="size-4 shrink-0 text-lime" />
                       <div className="min-w-0">
                         <span className="block truncate text-xs font-semibold">
                           {acc.nickname || "Primary INR Account"}
                         </span>
-                        <span className="text-[10px] text-secondary-foreground/75 uppercase">
+                        <span className="text-[10px] text-white/75 uppercase">
                           Code {acc.account_code || "B"} · {(acc.product_type || "regular_savings").replace(/_/g, " ")}
                         </span>
                       </div>
@@ -484,10 +484,10 @@ export function AccountsScreen({ initialAction, onBack, onDetails }: {
                       {acc.status}
                     </Badge>
                   </div>
-                  <p className="mt-3 text-2xl font-bold tracking-tight tabular-nums">
+                  <p className="mt-3 text-3xl font-medium tracking-tight tabular-nums">
                     {formatPaise(acc.balance)}
                   </p>
-                  <p className="mt-1 font-mono text-[11px] text-secondary-foreground/70">
+                  <p className="mt-1 font-mono text-[11px] text-white/70">
                     A/C {acc.account_number.slice(0, 8)} ••••{" "}
                     {acc.account_number.slice(-4)} · INR
                   </p>

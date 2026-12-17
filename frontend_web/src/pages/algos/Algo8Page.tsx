@@ -1,30 +1,19 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { Bar, BarChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ReferenceArea, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
-import { adminService, formatInr, type AssessmentResponse } from "../../services/adminService";
-import { HorizontalBarChart, MetricTile, SectionCard, StepMathCard } from "./AlgoCharts";
+import { formatInr } from "../../services/adminService";
+import { HorizontalBarChart, MetricTile, SectionCard } from "./AlgoCharts";
+import { AlgorithmCalculation } from "./AlgorithmCalculation";
 import { AlgoPageShell } from "./AlgoPageShell";
 
 export function Algo8Page() {
-  const { personId } = useParams<{ personId: string }>();
-  const [snap, setSnap] = useState<AssessmentResponse | null>(null);
-  useEffect(() => {
-    if (personId) adminService.getAssessment(personId).then(setSnap);
-  }, [personId]);
-
-  const isi = snap?.layer2_income.algo_8_cqr.isi ?? 0;
-
   return (
     <AlgoPageShell
       algoId={8}
       layerLabel="Layer 2 · Income & Volatility"
       paper="Romano, Patterson & Candes, NeurIPS 2019"
       title="Conformalized Quantile Regression (CQR)"
-      scoreLabel={`ISI ${isi}`}
-      scoreTone={isi >= 0.7 ? "good" : isi >= 0.45 ? "warn" : "bad"}
-      why="Produces finite-sample, distribution-free income intervals [Q20 - q, Q80 + q] that widen automatically for volatile earners."
-      realLifeDanger="Average income hides lean months; CQR guarantees the true income range with calibrated uncertainty."
+      why="Builds a monthly income interval using observed quantiles and a margin tied to the spread. With fewer than three months, it estimates the quantiles from the Empirical Bayes result."
+      realLifeDanger="The interval describes observed or estimated income variability. The separate Income Stability Index reduces the scorecard lift when income varies more from month to month."
     >
       {(data) => {
         const algo = data.layer2_income.algo_8_cqr;
@@ -33,40 +22,92 @@ export function Algo8Page() {
 
         return (
           <>
-            <StepMathCard
-              generalFormula="C(x) = [ Q_0.20(x) - q , Q_0.80(x) + q ]  ;  ISI = max(0, 1 - std(Y) / mean(Y))"
-              substitutedFormula={`C(x) = [ ${formatInr(algo.conformal_band_paise[0])} , ${formatInr(algo.conformal_band_paise[1])} ]  ;  Q50 = ${formatInr(algo.q50_paise)}  ;  ISI = ${algo.isi}`}
-              steps={[
-                { label: "Q20 Lower Quantile", value: formatInr(algo.q20_paise) },
-                { label: "Q50 Median", value: formatInr(algo.q50_paise) },
-                { label: "Q80 Upper Quantile", value: formatInr(algo.q80_paise) },
-                { label: "Stability (ISI)", value: String(algo.isi) },
-              ]}
-            />
-
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <dl aria-label="Applicant metrics" className="admin-metrics">
               <MetricTile label="Conformal Lower" value={formatInr(algo.conformal_band_paise[0])} />
               <MetricTile label="Median (Q50)" value={formatInr(algo.q50_paise)} tone="good" />
               <MetricTile label="Conformal Upper" value={formatInr(algo.conformal_band_paise[1])} />
-              <MetricTile label="Stability (ISI)" value={String(algo.isi)} tone={algo.isi >= 0.7 ? "good" : "warn"} />
-            </div>
+              <MetricTile
+                label="Stability (ISI)"
+                value={String(algo.isi)}
+                tone={algo.isi >= 0.7 ? "good" : "warn"}
+              />
+            </dl>
 
-            <div className="grid gap-5 lg:grid-cols-2">
+            <AlgorithmCalculation
+              id={8}
+              assessment={data}
+              equations={[
+                {
+                  label: "Margin around the estimated income quantiles",
+                  math: String.raw`q = 0.15\,\max(Q_{80}-Q_{20},\ 0.12Q_{50})`,
+                },
+                {
+                  label: "Monthly income interval",
+                  math: String.raw`C=\bigl[\max(0,Q_{20}-q),\ Q_{80}+q\bigr]`,
+                },
+                {
+                  label: "Income Stability Index",
+                  math: String.raw`\mathrm{ISI}=\operatorname{clip}_{[0,1]}\!\left(1-\frac{\operatorname{sd}(Y)}{\max(1,\,\overline{Y})}\right)`,
+                },
+                {
+                  label: "Reported monthly income interval in rupees",
+                  math: String.raw`C=\bigl[${(algo.conformal_band_paise[0] / 100).toFixed(2)},\ ${(algo.conformal_band_paise[1] / 100).toFixed(2)}\bigr]`,
+                },
+              ]}
+              applied={`The ${series.length >= 3 ? "observed monthly series" : "Empirical Bayes estimate"} supplies the quantiles. The engine returns ${formatInr(algo.conformal_band_paise[0])}–${formatInr(algo.conformal_band_paise[1])} per month and a stability index of ${algo.isi}.`}
+              inputs={[
+                { label: "Lower quantile (Q20)", value: formatInr(algo.q20_paise) },
+                { label: "Median estimate (Q50)", value: formatInr(algo.q50_paise) },
+                { label: "Upper quantile (Q80)", value: formatInr(algo.q80_paise) },
+                { label: "Observed months", value: String(series.length) },
+              ]}
+            />
+
+            <div className="grid gap-6 xl:grid-cols-2">
               <HorizontalBarChart
                 title="Quantile & Conformal Band Bounds"
                 maxOverride={maxVal}
                 items={[
-                  { label: "Conformal Lower Bound", value: algo.conformal_band_paise[0], formatted: formatInr(algo.conformal_band_paise[0]), color: "#f59e0b" },
-                  { label: "Q20 Quantile", value: algo.q20_paise, formatted: formatInr(algo.q20_paise), color: "#64748b" },
-                  { label: "Q50 Median", value: algo.q50_paise, formatted: formatInr(algo.q50_paise), color: "#0f2942" },
-                  { label: "Q80 Quantile", value: algo.q80_paise, formatted: formatInr(algo.q80_paise), color: "#3b82f6" },
-                  { label: "Conformal Upper Bound", value: algo.conformal_band_paise[1], formatted: formatInr(algo.conformal_band_paise[1]), color: "#10b981" },
+                  {
+                    label: "Conformal Lower Bound",
+                    value: algo.conformal_band_paise[0],
+                    formatted: formatInr(algo.conformal_band_paise[0]),
+                    color: "var(--chart-3)",
+                  },
+                  {
+                    label: "Q20 Quantile",
+                    value: algo.q20_paise,
+                    formatted: formatInr(algo.q20_paise),
+                    color: "var(--muted-foreground)",
+                  },
+                  {
+                    label: "Q50 Median",
+                    value: algo.q50_paise,
+                    formatted: formatInr(algo.q50_paise),
+                    color: "var(--chart-2)",
+                  },
+                  {
+                    label: "Q80 Quantile",
+                    value: algo.q80_paise,
+                    formatted: formatInr(algo.q80_paise),
+                    color: "var(--chart-4)",
+                  },
+                  {
+                    label: "Conformal Upper Bound",
+                    value: algo.conformal_band_paise[1],
+                    formatted: formatInr(algo.conformal_band_paise[1]),
+                    color: "var(--chart-1)",
+                  },
                 ]}
               />
 
-              <SectionCard title="Monthly Income Series vs CQR Band (Recharts)">
+              <SectionCard title="Monthly income and CQR interval">
                 <ChartContainer
-                  config={{ income: { label: "Purified Income (₹)", color: "var(--chart-1)" } } satisfies ChartConfig}
+                  config={
+                    {
+                      income: { label: "Purified Income (₹)", color: "var(--chart-1)" },
+                    } satisfies ChartConfig
+                  }
                   className="h-[230px] w-full"
                 >
                   <BarChart
@@ -77,13 +118,26 @@ export function Algo8Page() {
                   >
                     <CartesianGrid vertical={false} strokeDasharray="3 3" />
                     <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} />
+                    <YAxis
+                      tick={{ fontSize: 11 }}
+                      tickFormatter={(value: number) =>
+                        `₹${new Intl.NumberFormat("en-IN", { notation: "compact" }).format(value)}`
+                      }
+                    />
                     <ChartTooltip content={<ChartTooltipContent />} />
-                    <ReferenceLine y={Math.round(algo.conformal_band_paise[0] / 100)} stroke="var(--chart-5)" strokeDasharray="4 4" />
-                    <ReferenceLine y={Math.round(algo.conformal_band_paise[1] / 100)} stroke="var(--chart-2)" strokeDasharray="4 4" />
-                    <Bar dataKey="income" fill="var(--chart-1)" radius={[6, 6, 0, 0]} />
+                    <ReferenceArea
+                      y1={algo.conformal_band_paise[0] / 100}
+                      y2={algo.conformal_band_paise[1] / 100}
+                      ifOverflow="extendDomain"
+                      fill="var(--chart-4)"
+                      fillOpacity={0.2}
+                    />
+                    <Bar dataKey="income" fill="var(--chart-1)" />
                   </BarChart>
                 </ChartContainer>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  The shaded band marks the engine’s monthly income interval.
+                </p>
               </SectionCard>
             </div>
           </>

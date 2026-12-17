@@ -262,7 +262,7 @@ export function ProfileScreen({ onPin, onBeneficiaries }: ProfileScreenProps) {
     <Screen title="Profile & Settings">
       <div className="flex flex-col gap-5">
         {/* Profile Header Card */}
-        <Card className="border-border bg-card">
+        <Card className="bg-card py-0">
           <CardContent className="flex items-center justify-between gap-3 p-4">
             <div className="flex min-w-0 items-center gap-3.5">
               <label className="relative cursor-pointer">

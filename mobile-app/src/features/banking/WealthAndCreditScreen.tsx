@@ -148,7 +148,7 @@ export function WealthAndCreditScreen({ back }: { back: () => void }) {
           tenure_months: Number(tenureMonths) || 12,
         },
       });
-      toast.success("Loan request sent to Bank Manager for review.");
+      toast.success("Loan request sent for review.");
       setAmountRupees("");
       setLoanDrawer(false);
       await loadAll();
@@ -261,7 +261,7 @@ export function WealthAndCreditScreen({ back }: { back: () => void }) {
   }
 
   return (
-    <Screen title="Loans, Deposits & Wealth" back={back}>
+    <Screen title="Loans and savings" back={back}>
       <Tabs value={tab} onValueChange={setTab} className="flex flex-col gap-4">
         <TabsList className="grid h-11 w-full grid-cols-3 rounded-xl bg-muted p-1">
           <TabsTrigger value="loans" className="rounded-lg text-xs">Loans</TabsTrigger>
@@ -477,8 +477,8 @@ export function WealthAndCreditScreen({ back }: { back: () => void }) {
       <Drawer open={loanDrawer} onOpenChange={setLoanDrawer}>
         <DrawerContent className="mx-auto max-w-[430px] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <DrawerHeader className="text-left">
-            <DrawerTitle>Apply for Sandbox Loan</DrawerTitle>
-            <DrawerDescription>Disburses directly into your selected account.</DrawerDescription>
+            <DrawerTitle>Request a loan review</DrawerTitle>
+            <DrawerDescription>A bank manager will review your request before any funds are released.</DrawerDescription>
           </DrawerHeader>
           <form onSubmit={handleApplyLoan} className="space-y-3 px-4">
             <div className="space-y-1.5">
@@ -511,7 +511,7 @@ export function WealthAndCreditScreen({ back }: { back: () => void }) {
             </div>
             <DrawerFooter className="px-0 pt-2">
               <Button type="submit" disabled={busy} className="h-11 w-full rounded-xl">
-                {busy ? "Processing…" : "Disburse Loan"}
+                {busy ? "Processing…" : "Submit loan request"}
               </Button>
             </DrawerFooter>
           </form>

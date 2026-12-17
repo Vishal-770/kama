@@ -143,7 +143,7 @@ function Scanner({ resolve }: { resolve: (uri: string) => Promise<void> }) {
             <Flashlight className="size-4" /> Flashlight
           </Button>
         )}
-        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-sm font-medium focus-within:ring-2 focus-within:ring-ring">
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-sm font-medium focus-within:ring-2 focus-within:ring-ring">
           <ImagePlus size={16} /> Import QR image
           <input
             type="file"
@@ -179,9 +179,9 @@ export function UpiScreen({ activity }: { activity: (entry?: number) => void }) 
   return <Screen title={mode === "pay" ? "Scan & Pay" : mode === "receive" ? "Receive money" : "UPI Lite & Circle"}>
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">Kama @kama addresses work within the sandbox.</p>
-      <div className="flex flex-wrap gap-2">
-        <Button aria-pressed={mode === "pay"} className="h-11 rounded-xl" variant={mode === "pay" ? "default" : "outline"} onClick={() => setMode("pay")}>Pay with UPI</Button>
-        <Button aria-pressed={mode === "receive"} className="h-11 rounded-xl" variant={mode === "receive" ? "default" : "outline"} onClick={() => setMode("receive")}>Receive money</Button>
+      <div className="kama-segments grid grid-cols-3 gap-1 rounded-full bg-muted p-1">
+        <Button aria-pressed={mode === "pay"} className="h-11 rounded-xl" variant={mode === "pay" ? "default" : "outline"} onClick={() => setMode("pay")}>Pay</Button>
+        <Button aria-pressed={mode === "receive"} className="h-11 rounded-xl" variant={mode === "receive" ? "default" : "outline"} onClick={() => setMode("receive")}>Receive</Button>
         <Button aria-pressed={mode === "lite"} className="h-11 rounded-xl" variant={mode === "lite" ? "default" : "outline"} onClick={() => setMode("lite")}>Lite & Circle</Button>
       </div>
       {!accounts.data ? <LoadState error={accounts.error} reload={accounts.reload} /> : mode === "receive"

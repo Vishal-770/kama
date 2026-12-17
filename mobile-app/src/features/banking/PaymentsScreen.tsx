@@ -62,8 +62,8 @@ function Bills({ accounts, review }: WorkspaceProps) {
   const biller = billers.data?.find(item => item.biller_id === id);
   return <div className="flex flex-col gap-4">
     <p className="text-sm text-muted-foreground">Utility payments are simulated in Kama.</p>
-    <div className="flex flex-wrap gap-2">{categories.map(({ value, label, icon: Icon }) =>
-      <Button className="h-11 rounded-xl" variant={category === value ? "default" : "outline"} aria-pressed={category === value}
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{categories.map(({ value, label, icon: Icon }) =>
+      <Button className="h-11 justify-start gap-2 rounded-xl bg-card px-3" variant={category === value ? "default" : "ghost"} aria-pressed={category === value}
         key={value} onClick={() => { setCategory(value); setId(""); }}><Icon className="size-4" /> {label}</Button>
     )}</div>
     {category && (!billers.data ? <LoadState error={billers.error} reload={billers.reload} /> : billers.data.length === 0 ? <p className="text-sm text-muted-foreground">No billers in this category.</p> :
@@ -185,10 +185,12 @@ function Requests({ accounts, review }: WorkspaceProps) {
     finally { setBusy(false); }
   }
   return <div className="flex flex-col gap-4">
-    <div className="flex flex-wrap gap-2">
+    <div className="kama-segments grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
       <Button className="h-11 rounded-xl" aria-pressed={tab === "payer"} variant={tab === "payer" ? "default" : "outline"} onClick={() => { setTab("payer"); setPay(undefined); }}>Incoming</Button>
       <Button className="h-11 rounded-xl" aria-pressed={tab === "requester"} variant={tab === "requester" ? "default" : "outline"} onClick={() => { setTab("requester"); setPay(undefined); }}>Outgoing</Button>
-      <Button className="h-11 rounded-xl" variant="outline" onClick={() => setCreate(!create)}>{create ? "Dismiss form" : "Request money"}</Button>
+    </div>
+    <div className="grid">
+      <Button className="h-11 rounded-xl" variant={create ? "outline" : "default"} onClick={() => setCreate(!create)}>{create ? "Dismiss form" : "Request money"}</Button>
     </div>
     {create && <ActionForm label="Send payment request" submit={async form => {
       await apiRequest("/payment-requests", { method: "POST", body: {

@@ -6,14 +6,11 @@ import {
   Lock,
   Mail,
   Phone,
-  ShieldCheck,
   User,
-  Zap,
 } from "lucide-react";
 import authHero from "@/assets/auth-hero.png";
 import { MobileSelect } from "@/components/mobile/MobileSelect";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -183,7 +180,7 @@ export function AuthScreen({ onBack, initialMode = "login" }: AuthScreenProps) {
   }
 
   return (
-    <div className="flex flex-1 flex-col bg-gradient-to-b from-primary/10 via-primary/5 to-background text-foreground">
+    <div className="flex flex-1 flex-col kama-auth">
       {/* Top Hero Header */}
       <div className="px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-4">
         <header className="flex items-center justify-between">
@@ -194,7 +191,7 @@ export function AuthScreen({ onBack, initialMode = "login" }: AuthScreenProps) {
               size="icon"
               onClick={onBack}
               aria-label="Back"
-              className="size-10 rounded-full bg-background/80 active:scale-[0.96]"
+              className="size-10 rounded-full bg-white/10 active:scale-[0.96]"
             >
               <ArrowLeft className="size-5" />
             </Button>
@@ -218,28 +215,20 @@ export function AuthScreen({ onBack, initialMode = "login" }: AuthScreenProps) {
             />
           </div>
 
-          <h1 className="mt-2.5 text-xl font-bold tracking-tight">
-            {mode === "login" ? "Welcome back to Kama" : "Create Customer Profile"}
+          <h1 className="mt-2.5 text-[1.7rem] font-medium tracking-tight">
+            {mode === "login" ? "Welcome back to Kama" : "Create your profile"}
           </h1>
-          <p className="mt-1 max-w-[290px] text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-1 max-w-[310px] text-sm leading-relaxed text-white/80">
             {mode === "login"
               ? "Sign in to access your accounts, UPI & QR, loans, and KYC."
               : "Set up your customer profile and open your first INR account."}
           </p>
 
-          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
-            <Badge variant="outline" className="gap-1 rounded-full bg-background/90 text-[11px] font-medium">
-              <Zap className="size-3 text-primary" /> Instant INR
-            </Badge>
-            <Badge variant="outline" className="gap-1 rounded-full bg-background/90 text-[11px] font-medium">
-              <ShieldCheck className="size-3 text-primary" /> Session Protected
-            </Badge>
-          </div>
         </div>
       </div>
 
       {/* Docked Bottom Form Sheet */}
-      <main className="flex-1 rounded-t-3xl border-t border-border bg-card px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-lg">
+      <main className="flex-1 rounded-t-3xl bg-background px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-lg">
         <Tabs
           value={mode}
           onValueChange={(v) => {
@@ -247,7 +236,7 @@ export function AuthScreen({ onBack, initialMode = "login" }: AuthScreenProps) {
             setError(null);
           }}
         >
-          <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl bg-background p-1">
+          <TabsList className="grid h-11 w-full grid-cols-2 rounded-full bg-muted p-1">
             <TabsTrigger value="login" className="rounded-lg text-xs font-semibold">
               Sign In
             </TabsTrigger>
@@ -530,14 +519,14 @@ export function AuthScreen({ onBack, initialMode = "login" }: AuthScreenProps) {
           <button
             type="button"
             onClick={() => setShowServerUrl((v) => !v)}
-            className="text-xs font-medium text-muted-foreground underline"
+            aria-expanded={showServerUrl} className="min-h-11 text-sm font-medium text-muted-foreground"
           >
-            {showServerUrl ? "Hide Server URL" : `API: ${getApiBaseUrl()}`}
+            {showServerUrl ? "Hide server settings" : "Server settings"}
           </button>
           {showServerUrl && (
             <div className="mt-2 flex gap-2">
               <Input
-                value={serverUrl}
+                aria-label="API server URL" value={serverUrl}
                 onChange={(e) => setServerUrl(e.target.value)}
                 placeholder="http://127.0.0.1:8000"
                 className="h-11 flex-1 rounded-xl bg-background text-xs"

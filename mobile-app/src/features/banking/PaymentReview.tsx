@@ -188,10 +188,10 @@ export function PaymentReview({ payment, back, done, activity }: {
       >
         {result ? (
           <div className="flex min-w-0 flex-col gap-4">
-            <div className="flex flex-col gap-1 py-3">
-              <CircleCheck className="size-8 text-primary" aria-hidden />
+            <div className="flex flex-col gap-2 rounded-2xl bg-linear-to-br from-navy to-teal p-5 text-white">
+              <CircleCheck className="size-8 text-lime" aria-hidden />
               <h2 className="text-lg font-semibold">{payment.title} confirmed</h2>
-              <strong className="text-3xl font-bold tabular-nums">{result.amount}</strong>
+              <strong className="text-3xl font-medium tracking-tight tabular-nums">{result.amount}</strong>
             </div>
             <dl className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">
               <div className="flex flex-wrap justify-between gap-2 py-3">
@@ -224,9 +224,9 @@ export function PaymentReview({ payment, back, done, activity }: {
           </div>
         ) : (
           <form className="flex min-w-0 flex-col gap-4" onSubmit={submit}>
-            <div className="flex flex-col gap-1 py-2">
-              <span className="text-sm text-muted-foreground">{payment.title}</span>
-              <strong className="text-3xl font-bold tabular-nums">{formatPaise(payment.amount)}</strong>
+            <div className="flex flex-col gap-1 rounded-2xl bg-linear-to-br from-navy to-teal p-5 text-white">
+              <span className="text-sm text-white/80">{payment.title}</span>
+              <strong className="text-3xl font-medium tracking-tight tabular-nums">{formatPaise(payment.amount)}</strong>
             </div>
             <dl className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">
               <div className="flex flex-wrap justify-between gap-2 py-3">

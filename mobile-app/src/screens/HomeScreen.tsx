@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  Activity,
   ArrowDownLeft,
+  ChevronRight,
   ArrowUpRight,
   Eye,
   EyeOff,
@@ -10,7 +12,7 @@ import {
   Landmark,
   ArrowDownToLine,
   ArrowUpFromLine,
-  ScanLine,
+  Network,
   Sparkles,
   Wallet,
   RefreshCw,
@@ -46,7 +48,7 @@ interface HomeScreenProps {
   onOpenTransfer: () => void;
   onOpenActivity: (initialTab?: "transactions" | "notifications") => void;
   onOpenProfile: () => void;
-  onService: (page: "scan" | "requests" | "deposit" | "withdraw" | "bills" | "bank" | "services" | "insights" | "mandates" | "assistant") => void;
+  onService: (page: "income" | "scan" | "requests" | "deposit" | "withdraw" | "bills" | "bank" | "services" | "insights" | "mandates" | "assistant") => void;
   onTransaction: (entry: number) => void;
 }
 
@@ -114,8 +116,8 @@ export function HomeScreen({
     dashboard?.accounts[0];
 
   const quickActions = [
-    { label: "Send", icon: Send, onClick: onOpenTransfer },
-    { label: "Scan & Pay", icon: ScanLine, onClick: () => onService("scan") },
+    { label: "Insights", icon: Activity, onClick: () => onService("insights") },
+    { label: "Income graph", icon: Network, onClick: () => onService("income") },
     { label: "Request", icon: HandCoins, onClick: () => onService("requests") },
     { label: "Deposit", icon: ArrowDownToLine, onClick: () => onService("deposit") },
     { label: "Withdraw", icon: ArrowUpFromLine, onClick: () => onService("withdraw") },
@@ -125,7 +127,7 @@ export function HomeScreen({
   ];
 
   return (
-    <div className="flex flex-1 flex-col bg-background text-foreground">
+    <div className="kama-home flex flex-1 flex-col text-foreground">
       <MobileTopBar
         displayName={displayName}
         avatarUrl={avatar}
@@ -151,11 +153,11 @@ export function HomeScreen({
         )}
 
         {/* Neobank Balance Card */}
-        <Card className="relative overflow-hidden border-0 bg-primary py-5 text-primary-foreground shadow-sm">
-          <CardContent className="space-y-4 px-5">
+        <Card className="kama-balance relative overflow-hidden border-0 py-3">
+          <CardContent className="space-y-3 px-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-md bg-primary-foreground/15 px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase">
+                <span className="text-sm font-medium">
                   {primaryAccount?.nickname ?? "Kama INR"}
                 </span>
                 {primaryAccount && (
@@ -196,9 +198,9 @@ export function HomeScreen({
 
             <div>
               <p className="text-xs text-primary-foreground/75">
-                Available Balance
+                Total available balance
               </p>
-              <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums">
+              <p className="mt-1 text-[clamp(1.75rem,9vw,2.75rem)] leading-tight font-medium tracking-tight tabular-nums">
                 {!dashboard
                   ? "—"
                   : hideBalance
@@ -211,7 +213,7 @@ export function HomeScreen({
               <button
                 type="button"
                 onClick={onOpenAccounts}
-                className="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary-foreground/18 px-2 text-center text-xs font-semibold text-primary-foreground"
+                className="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-2 text-center text-sm font-medium text-white"
               >
                 <Wallet className="size-4" />
                 Accounts
@@ -219,7 +221,7 @@ export function HomeScreen({
               <button
                 type="button"
                 onClick={onOpenTransfer}
-                className="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary-foreground px-2 text-center text-xs font-semibold text-secondary"
+                className="flex min-h-11 min-w-24 flex-1 items-center justify-center gap-1.5 rounded-full bg-lime px-2 text-center text-sm font-medium text-navy"
               >
                 <Send className="size-3.5" />
                 Send
@@ -231,7 +233,7 @@ export function HomeScreen({
         {/* Horizontal Quick Action Strip */}
         <section
           aria-label="Quick actions"
-          className="grid grid-cols-4 gap-2 text-center md:grid-cols-8"
+          className="grid grid-cols-4 gap-x-1 gap-y-3 text-center md:grid-cols-8"
         >
           {quickActions.map(({ label, icon: Icon, onClick }) => (
             <button
@@ -240,10 +242,10 @@ export function HomeScreen({
               onClick={onClick}
               className="flex flex-col items-center gap-1.5 rounded-2xl py-1 transition-transform active:scale-[0.95]"
             >
-              <div className="flex size-11 max-w-full items-center justify-center rounded-2xl border border-border bg-card text-primary shadow-2xs">
+              <div className="flex size-12 max-w-full items-center justify-center rounded-2xl bg-card text-foreground">
                 <Icon className="size-5" strokeWidth={1.9} />
               </div>
-              <span className="text-[11px] font-medium text-foreground">
+              <span className="text-xs font-medium text-foreground">
                 {label}
               </span>
             </button>
@@ -255,18 +257,16 @@ export function HomeScreen({
           {Boolean(mandates.data?.length) && <Button variant="outline" className="h-11 rounded-xl" onClick={() => onService("mandates")}>{mandates.data?.length} active mandates</Button>}
         </div>}
 
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            onClick={() => onService("assistant")}
-            className="h-11 gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground active:scale-[0.98]"
-          >
-            <Sparkles className="size-4" />
-            Ask Kama
+        <section aria-label="Financial insights" className="space-y-3">
+          <Button variant="ghost" onClick={() => onService("assistant")}
+            className="w-full justify-start gap-3 rounded-2xl bg-linear-to-r from-navy to-teal px-4 py-3 text-base font-medium text-white hover:text-white">
+            <Sparkles className="size-5 text-lime" /> Ask Kama
+            <ChevronRight className="ml-auto size-5" />
           </Button>
-          <Button variant="ghost" onClick={() => onService("insights")}>View cash-flow insights</Button>
-          {spending && <Button variant="ghost" onClick={() => setInsightsOpen(true)}>Spending summary</Button>}
-        </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <Button variant="link" className="px-0 text-base font-medium text-foreground" onClick={() => onService("insights")}>Cash flow <ChevronRight /></Button>
+            {spending && <Button variant="link" className="px-0 text-xs" onClick={() => setInsightsOpen(true)}>Spending summary</Button>}
+          </div>
         {/* Monthly Cashflow Strip */}
         {cashflow && (
           <Card className="border-border bg-card py-3.5">
@@ -294,9 +294,10 @@ export function HomeScreen({
         )}
 
         {/* Recent Activity (Grouped native list) */}
+        </section>
         <section aria-label="Recent transactions" className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">Recent Activity</h2>
+            <h2 className="text-lg font-medium tracking-tight">Recent activity</h2>
             <Button
               type="button"
               variant="ghost"
@@ -312,7 +313,7 @@ export function HomeScreen({
           (!dashboard || dashboard.recent_transactions.length === 0) ? (
             <Card className="border-border bg-card py-5">
               <CardContent className="text-center text-xs text-muted-foreground">
-                No transactions yet. Tap <strong className="text-foreground">Add Money</strong> above to fund your INR account.
+                No transactions yet. Tap <strong className="text-foreground">Deposit</strong> above to fund your INR account.
               </CardContent>
             </Card>
           ) : (

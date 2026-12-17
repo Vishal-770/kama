@@ -1,33 +1,31 @@
+import { Users, ShieldCheck, TriangleAlert, Activity } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import {
-  AlertTriangle,
-  ArrowRight,
-  Bell,
-  Building2,
-  CheckCircle2,
-  LogOut,
-  RefreshCw,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { Badge } from "@/components/ui/badge";
+import { ArrowRight, Bell, RefreshCw, Search } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { KamaMark } from "../components/KamaMark";
-import { ThemeToggle } from "../components/ThemeToggle";
-import { useAuth } from "../context/AuthContext";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { LoadingStatus } from "../components/AdminLoading";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { AdminMetrics } from "../components/AdminMetrics";
 import {
   adminService,
   formatInr,
@@ -35,13 +33,20 @@ import {
   type LoanRequestNotificationItem,
 } from "../services/adminService";
 
+const riskTiers = {
+  ALL: "All risk tiers",
+  PRIME: "Prime",
+  MEDIUM: "Medium",
+  HIGH_RISK: "High risk",
+  REVIEW: "Review",
+};
+
 export function AdminDashboardPage() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
   const [customers, setCustomers] = useState<CustomerSummaryItem[]>([]);
   const [pendingRequests, setPendingRequests] = useState<LoanRequestNotificationItem[]>([]);
-  const [notifOpen, setNotifOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const initialLoading = loading && !hasLoaded;
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [tierFilter, setTierFilter] = useState("ALL");
@@ -56,6 +61,7 @@ export function AdminDashboardPage() {
       ]);
       setCustomers(data);
       setPendingRequests(reqs);
+      setHasLoaded(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load customers.");
     } finally {
@@ -96,290 +102,248 @@ export function AdminDashboardPage() {
   }, [customers]);
 
   return (
-    <main className="min-h-dvh bg-background text-foreground">
-      <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex min-h-[70px] max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
-          <div className="flex items-center gap-3">
-            <KamaMark />
-            <Badge variant="outline" className="hidden font-mono text-[10px] uppercase tracking-wider sm:inline-flex">
-              12-Algo Underwriting Desk
-            </Badge>
-            <Button variant="outline" size="sm" onClick={() => navigate("/admin/methodology")}>
-              Weights &amp; Ranking
-            </Button>
-          </div>
-
-          <div className="relative flex items-center gap-2.5">
-            <ThemeToggle />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setNotifOpen((o) => !o)}
-              className="relative gap-1.5"
+    <div className="space-y-7">
+      <header className="admin-hero admin-inverse flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="admin-title">Customer portfolio</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Review applicants, assess credit risk, and respond to loan requests.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              disabled={initialLoading}
+              render={<Button className="admin-request h-10 px-4" />}
             >
-              <Bell className={`size-4 ${pendingRequests.length > 0 ? "text-primary" : "text-muted-foreground"}`} />
-              <span className="hidden sm:inline">Loan Requests</span>
-              {pendingRequests.length > 0 && (
-                <Badge variant="destructive" className="ml-1 size-5 justify-center rounded-full p-0 font-mono text-[10px]">
-                  {pendingRequests.length}
-                </Badge>
-              )}
-            </Button>
-
-            {notifOpen && (
-              <Card className="absolute top-12 right-0 z-30 w-96 border-border bg-popover text-popover-foreground shadow-xl">
-                <CardContent className="p-4">
-                  <div className="mb-3 flex items-center justify-between border-b border-border pb-2">
-                    <span className="text-sm font-semibold">
-                      Pending Mobile Loan Requests ({pendingRequests.length})
-                    </span>
-                    <Button variant="ghost" size="sm" onClick={() => setNotifOpen(false)} className="h-7 text-xs">
-                      Close
-                    </Button>
-                  </div>
-                  {pendingRequests.length === 0 ? (
-                    <p className="py-4 text-center text-xs text-muted-foreground">
-                      No pending mobile loan applications.
-                    </p>
-                  ) : (
-                    <div className="max-h-80 space-y-2 overflow-y-auto">
-                      {pendingRequests.map((req) => (
-                        <button
-                          key={req.id}
-                          type="button"
-                          onClick={() =>
-                            navigate(
-                              `/admin/customers/${req.person_id}?appId=${encodeURIComponent(req.id)}&reqAmount=${req.requested_amount_paise}&reqTenure=${req.tenure_months}&reqType=${encodeURIComponent(req.loan_type)}`,
-                            )
-                          }
-                          className="w-full rounded-lg border border-primary/40 bg-accent/60 p-3 text-left transition hover:bg-accent"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="font-semibold">{req.full_name}</span>
-                            <span className="font-mono text-xs font-bold text-accent-foreground">
-                              {formatInr(req.requested_amount_paise)}
-                            </span>
-                          </div>
-                          <div className="mt-1 text-xs text-muted-foreground">
-                            {req.loan_type.replace(/_/g, " ")} · {req.tenure_months}m · @{req.username}
-                          </div>
-                          <div className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-accent-foreground">
-                            Review with 12-Algo Engine <ArrowRight className="size-3" />
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            )}
-
-            <Badge variant="secondary" className="hidden gap-1.5 sm:inline-flex">
-              <ShieldCheck className="size-3.5 text-primary" />
-              {user?.fullName || user?.email}
-            </Badge>
-            <Button variant="outline" size="sm" onClick={logout} className="gap-1.5">
-              <LogOut className="size-3.5" />
-              Sign out
-            </Button>
-          </div>
+              <Bell className="size-4" />
+              Loan requests{initialLoading ? "" : ` (${pendingRequests.length})`}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={8} className="w-[min(23rem,calc(100vw-2rem))]">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="px-2.5 py-2">Pending loan requests</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {pendingRequests.length === 0 ? (
+                  <DropdownMenuItem disabled className="px-2.5 py-2 opacity-100 text-muted-foreground">
+                    No pending loan requests.
+                  </DropdownMenuItem>
+                ) : (
+                  pendingRequests.map((request) => {
+                    const params = new URLSearchParams({
+                      appId: request.id,
+                      reqAmount: String(request.requested_amount_paise),
+                      reqTenure: String(request.tenure_months),
+                      reqType: request.loan_type,
+                    });
+                    return (
+                      <DropdownMenuItem
+                        key={request.id}
+                        render={<Link to={`/admin/customers/${request.person_id}?${params}`} />}
+                        className="block cursor-pointer px-2.5 py-2.5"
+                      >
+                        <span className="flex items-baseline justify-between gap-3">
+                          <span className="min-w-0 break-words font-medium">{request.full_name}</span>
+                          <span className="shrink-0 tabular-nums">
+                            {formatInr(request.requested_amount_paise)}
+                          </span>
+                        </span>
+                        <span className="mt-1 block break-words text-xs text-muted-foreground">
+                          {request.loan_type.replace(/_/g, " ")} · {request.tenure_months} months · @
+                          {request.username}
+                        </span>
+                      </DropdownMenuItem>
+                    );
+                  })
+                )}
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button
+            variant="outline"
+            size="icon-lg"
+            onClick={() => void load()}
+            disabled={loading}
+            aria-busy={loading && hasLoaded}
+            aria-label="Refresh portfolio"
+            title="Refresh portfolio"
+          >
+            {loading && hasLoaded ? <Spinner aria-hidden="true" /> : <RefreshCw className="size-4" />}
+          </Button>
         </div>
       </header>
 
-      <section className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <AdminMetrics
+        items={[
+          { icon: Users, label: "Customers", count: stats.total },
+          { icon: ShieldCheck, label: "Prime eligible", count: stats.prime },
+          { icon: TriangleAlert, label: "High risk", count: stats.highRisk },
+          { icon: Activity, label: "Ledger transactions", count: stats.totalTxns },
+        ].map(({ label, count, icon }) => ({
+          icon,
+          label,
+          value: initialLoading ? (
+            <Skeleton aria-hidden="true" className="h-7 w-14 sm:h-8" />
+          ) : hasLoaded ? (
+            count.toLocaleString("en-IN")
+          ) : (
+            "—"
+          ),
+        }))}
+      />
+
+      <section aria-labelledby="applicants-heading">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-widest text-accent-foreground">
-              Bank Manager Credit Queue
-            </p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight">
-              Customer Portfolio &amp; Loan Underwriting
-            </h1>
+            <h2 id="applicants-heading" className="admin-section-title">
+              Applicants
+            </h2>
+            {initialLoading ? (
+              <LoadingStatus className="mt-0.5 text-xs [&_svg]:size-3" label="Loading customer portfolio…" />
+            ) : (
+              hasLoaded && (
+                <p className="mt-0.5 text-xs text-muted-foreground" aria-live="polite">
+                  {filtered.length.toLocaleString("en-IN")} of {customers.length.toLocaleString("en-IN")}{" "}
+                  customers
+                </p>
+              )
+            )}
           </div>
-          <Button variant="outline" size="sm" onClick={() => void load()} className="gap-2">
-            <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh Portfolio
-          </Button>
-        </div>
-
-        {/* KPI Cards */}
-        <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between text-muted-foreground">
-                <span className="text-xs font-medium">Total Customers</span>
-                <Users className="size-4" />
-              </div>
-              <p className="mt-2 font-mono text-2xl font-semibold">{stats.total}</p>
-            </CardContent>
-          </Card>
-          <Card className="border-primary/40 bg-accent/30">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between text-accent-foreground">
-                <span className="text-xs font-medium">Prime Eligible</span>
-                <CheckCircle2 className="size-4" />
-              </div>
-              <p className="mt-2 font-mono text-2xl font-semibold text-accent-foreground">{stats.prime}</p>
-            </CardContent>
-          </Card>
-          <Card className="border-destructive/40 bg-destructive/5">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between text-destructive">
-                <span className="text-xs font-medium">High-Risk / Alerts</span>
-                <ShieldAlert className="size-4" />
-              </div>
-              <p className="mt-2 font-mono text-2xl font-semibold text-destructive">{stats.highRisk}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between text-muted-foreground">
-                <span className="text-xs font-medium">Ledger Txns Indexed</span>
-                <Building2 className="size-4" />
-              </div>
-              <p className="mt-2 font-mono text-2xl font-semibold">
-                {stats.totalTxns.toLocaleString("en-IN")}
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Search & Filter */}
-        <Card className="mb-4">
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3">
-            <div className="relative min-w-[240px] flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <InputGroup className="h-9 min-w-0 flex-1 sm:w-72">
+              <InputGroupAddon>
+                <Search aria-hidden="true" />
+              </InputGroupAddon>
+              <InputGroupInput
+                type="search"
+                aria-label="Search applicants"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search customer, username, business or occupation..."
-                className="pl-9"
+                placeholder="Search applicants"
               />
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {["ALL", "PRIME", "MEDIUM", "HIGH_RISK", "REVIEW"].map((t) => (
-                <Button
-                  key={t}
-                  size="sm"
-                  variant={tierFilter === t ? "default" : "outline"}
-                  onClick={() => setTierFilter(t)}
-                  className="h-8 text-xs"
-                >
-                  {t.replace("_", " ")}
-                </Button>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+            </InputGroup>
+            <Select
+              items={riskTiers}
+              value={tierFilter}
+              onValueChange={(value) => setTierFilter(value ?? "ALL")}
+            >
+              <SelectTrigger aria-label="Risk tier" className="min-w-36 data-[size=default]:h-9">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end" alignItemWithTrigger={false}>
+                <SelectGroup>
+                  {Object.entries(riskTiers).map(([value, label]) => (
+                    <SelectItem key={value} value={value} className="min-h-9">
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
 
         {error && (
-          <Card className="mb-4 border-destructive/50 bg-destructive/10">
-            <CardContent className="p-4 text-sm text-destructive">{error}</CardContent>
-          </Card>
+          <p role="alert" className="mb-4 border-l-2 border-destructive pl-3 text-sm text-destructive">
+            {error}
+          </p>
         )}
 
-        {/* Customer Table */}
-        <Card className="overflow-hidden">
-          <Table>
+        <div>
+          <Table aria-label="Applicants" aria-busy={loading} className="admin-stack min-w-[47rem]">
             <TableHeader>
-              <TableRow>
-                <TableHead>Customer / Entity</TableHead>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Customer</TableHead>
+                <TableHead>Risk tier</TableHead>
                 <TableHead>Occupation &amp; KYC</TableHead>
-                <TableHead>Liquid Balance</TableHead>
-                <TableHead>Txns</TableHead>
-                <TableHead>Risk Signals</TableHead>
-                <TableHead>Tier</TableHead>
-                <TableHead className="text-right">Action</TableHead>
+                <TableHead className="text-right">Liquid balance</TableHead>
+                <TableHead className="text-right">Transactions</TableHead>
+                <TableHead>Risk signals</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
-                    Loading customer portfolio...
-                  </TableCell>
-                </TableRow>
+              {initialLoading ? (
+                [0, 1, 2, 3].map((row) => (
+                  <TableRow key={row} aria-hidden="true" className="hover:bg-transparent">
+                    {[32, 16, 28, 20, 12, 20].map((width, index) => (
+                      <TableCell key={index} className="h-14">
+                        <Skeleton
+                          className={index === 3 || index === 4 ? "ml-auto h-3" : "h-3"}
+                          style={{ width: `${width * 4}px` }}
+                        />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
               ) : filtered.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
-                    No matching customers found.
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={6} className="py-12 text-center text-muted-foreground">
+                    {error && !hasLoaded
+                      ? "Customer data is unavailable."
+                      : "No customers match your filters."}
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map((c) => (
-                  <TableRow
-                    key={c.person_id}
-                    onClick={() => navigate(`/admin/customers/${c.person_id}`)}
-                    className="cursor-pointer"
-                  >
-                    <TableCell>
-                      <div className="font-semibold">{c.full_name}</div>
-                      <div className="font-mono text-xs text-muted-foreground">
-                        @{c.username || c.person_id}
-                        {c.business_names.length > 0 && ` · ${c.business_names[0]}`}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="capitalize">
-                        {(c.occupation_tag || "general").replace(/_/g, " ")}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        KYC: <span className="uppercase">{c.kyc_level}</span> ·{" "}
-                        {c.district || c.state || "India"}
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-mono font-medium">
-                      {formatInr(c.total_liquid_paise)}
-                      <div className="font-sans text-xs text-muted-foreground">
-                        {c.account_count} accounts
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">{c.tx_count}</TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1.5">
-                        {c.open_conflict_count > 0 && (
-                          <Badge variant="destructive" className="gap-1 text-[10px]">
-                            <AlertTriangle className="size-3" />
-                            {c.open_conflict_count} Conflict
-                          </Badge>
-                        )}
-                        {c.max_dpd > 0 && (
-                          <Badge variant="secondary" className="text-[10px]">
-                            {c.max_dpd} DPD
-                          </Badge>
-                        )}
-                        {c.open_conflict_count === 0 && c.max_dpd === 0 && (
-                          <span className="text-xs text-muted-foreground">No flags</span>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          c.quick_risk_tier === "HIGH_RISK"
-                            ? "destructive"
-                            : c.quick_risk_tier === "PRIME"
-                            ? "default"
-                            : "secondary"
-                        }
-                        className="text-[10px]"
+                filtered.map((customer) => (
+                  <TableRow key={customer.person_id} className="focus-within:bg-muted/50">
+                    <TableCell data-label="Customer" className="whitespace-normal">
+                      <Link
+                        to={`/admin/customers/${customer.person_id}`}
+                        aria-label={`Review ${customer.full_name}`}
+                        className="inline-flex items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
                       >
-                        {c.quick_risk_tier}
-                      </Badge>
+                        {customer.full_name}{" "}
+                        <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
+                      </Link>
+                      <div className="mt-0.5 text-xs text-muted-foreground">
+                        @{customer.username || customer.person_id}
+                        {customer.business_names.length > 0 && ` · ${customer.business_names[0]}`}
+                      </div>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-accent-foreground">
-                        Run 12-Algo Review
-                        <ArrowRight className="size-3.5" />
+                    <TableCell
+                      data-label="Risk tier"
+                      className={customer.quick_risk_tier === "HIGH_RISK" ? "text-destructive" : undefined}
+                    >
+                      <span className="capitalize">
+                        {customer.quick_risk_tier.toLowerCase().replace(/_/g, " ")}
                       </span>
+                    </TableCell>
+                    <TableCell data-label="Occupation &amp; KYC" className="whitespace-normal">
+                      <div className="capitalize">
+                        {(customer.occupation_tag || "general").replace(/_/g, " ")}
+                      </div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">
+                        {customer.kyc_level.toUpperCase()} KYC ·{" "}
+                        {customer.district || customer.state || "India"}
+                      </div>
+                    </TableCell>
+                    <TableCell data-label="Liquid balance" className="text-right tabular-nums">
+                      <div className="font-medium">{formatInr(customer.total_liquid_paise)}</div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">
+                        {customer.account_count} {customer.account_count === 1 ? "account" : "accounts"}
+                      </div>
+                    </TableCell>
+                    <TableCell data-label="Transactions" className="text-right tabular-nums">
+                      {customer.tx_count.toLocaleString("en-IN")}
+                    </TableCell>
+                    <TableCell data-label="Risk signals" className="text-xs">
+                      {customer.open_conflict_count > 0 && (
+                        <div className="text-destructive">
+                          {customer.open_conflict_count} open{" "}
+                          {customer.open_conflict_count === 1 ? "conflict" : "conflicts"}
+                        </div>
+                      )}
+                      {customer.max_dpd > 0 && <div>{customer.max_dpd} days past due</div>}
+                      {!customer.open_conflict_count && !customer.max_dpd && (
+                        <span className="text-muted-foreground">No flags</span>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))
               )}
             </TableBody>
           </Table>
-        </Card>
+        </div>
       </section>
-    </main>
+    </div>
   );
 }

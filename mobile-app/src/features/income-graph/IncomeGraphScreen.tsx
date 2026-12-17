@@ -63,7 +63,7 @@ export function IncomeGraphScreen({ onBack, onDataChanged }: IncomeGraphScreenPr
           </Button>
           <div className="text-center">
             <p className="text-sm font-semibold text-foreground">{formatMonthLabel(month)}</p>
-            <p className="text-[11px] text-muted-foreground">Asia/Kolkata calendar month</p>
+            <p className="text-[11px] text-muted-foreground">India Standard Time</p>
           </div>
           <Button
             type="button"
@@ -126,23 +126,23 @@ export function IncomeGraphScreen({ onBack, onDataChanged }: IncomeGraphScreenPr
               </TabsList>
 
               <TabsContent value="earnings" className="space-y-3">
-                <Card className="border-border bg-card">
+                <Card className="bg-linear-to-br from-navy to-teal py-1 text-white">
                   <CardContent className="grid grid-cols-2 gap-3 p-4">
                     <div>
-                      <p className="text-[11px] text-muted-foreground">Gross Earnings</p>
-                      <p className="mt-0.5 text-base font-bold text-foreground tabular-nums">
+                      <p className="text-[11px] text-white/75">Gross Earnings</p>
+                      <p className="mt-0.5 text-lg font-medium text-white tabular-nums">
                         {formatPaise(s.gross_earnings)}
                       </p>
-                      <p className="text-[11px] text-primary">
+                      <p className="text-[11px] text-lime">
                         Supported: {formatPaise(s.supported_earnings)}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-muted-foreground">Estimated Net</p>
-                      <p className="mt-0.5 text-base font-bold text-primary tabular-nums">
+                      <p className="text-[11px] text-white/75">Estimated Net</p>
+                      <p className="mt-0.5 text-lg font-medium text-lime tabular-nums">
                         {formatPaise(s.estimated_net_earnings)}
                       </p>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-[11px] text-white/75">
                         Costs: {formatPaise(s.business_costs)}
                       </p>
                     </div>

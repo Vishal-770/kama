@@ -21,7 +21,7 @@ export function MobileTopBar({
   const initials = displayName.slice(0, 2).toUpperCase() || "KM";
 
   return (
-    <header className="sticky top-0 z-20 flex items-center justify-between bg-background/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-sm">
+    <header className="kama-bar sticky top-0 z-20 flex items-center justify-between bg-background/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-sm">
       <button
         type="button"
         onClick={onAvatarClick}

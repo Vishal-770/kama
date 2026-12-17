@@ -48,7 +48,7 @@ export function MobileBottomNav({
         className={cn(
           "flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-center transition-colors",
           isActive
-            ? "font-semibold text-primary"
+            ? "font-semibold text-foreground"
             : "font-medium text-muted-foreground"
         )}
       >
@@ -71,9 +71,9 @@ export function MobileBottomNav({
           onClick={() => onTabChange("scan")}
           aria-label="Scan & Pay"
           aria-current={activeTab === "scan" ? "page" : undefined}
-          className="flex min-h-11 w-full min-w-0 flex-col items-center justify-center gap-0.5 text-center font-semibold text-primary"
+          className="flex min-h-11 w-full min-w-0 flex-col items-center justify-center gap-0.5 text-center font-semibold text-foreground"
         >
-          <span className="grid min-h-11 w-full max-w-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm">
+          <span className="grid min-h-11 w-full max-w-11 place-items-center rounded-full bg-navy text-lime dark:bg-teal">
             <ScanLine className="size-5.5" strokeWidth={2.5} />
           </span>
           <span className="max-w-full text-xs leading-tight [overflow-wrap:anywhere]">Scan & Pay</span>

@@ -177,7 +177,7 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
   return (
     <div className="flex min-h-full flex-col bg-background text-foreground">
       {/* Sticky mobile top bar */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-background/95 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-sm">
+      <header className="kama-bar sticky top-0 z-20 flex items-center justify-between border-b border-border bg-background/95 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-sm">
         <div className="flex items-center gap-2">
           <Button
             type="button"
@@ -194,7 +194,7 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
               Financial SMS Reader
             </h1>
             <p className="text-xs text-muted-foreground">
-              Two-stage TRAI registry PoC
+              Import financial messages
             </p>
           </div>
         </div>
@@ -220,7 +220,7 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="size-5 text-primary" />
-                <span className="text-sm font-semibold">READ_SMS Access</span>
+                <span className="text-sm font-semibold">SMS access</span>
               </div>
               <Badge
                 variant={permission === "granted" ? "default" : "secondary"}
@@ -245,8 +245,8 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
             )}
             {permission === "unsupported" && (
               <p className="rounded-lg bg-muted p-2.5 text-xs text-muted-foreground">
-                SMS reading requires an Android device. Desktop preview cannot
-                query Telephony.Sms.Inbox.
+                SMS access is available in the Android app. This preview cannot
+                read your inbox.
               </p>
             )}
 

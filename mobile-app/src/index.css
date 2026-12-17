@@ -1,4 +1,4 @@
-@import "@fontsource-variable/roboto";
+@import "@fontsource-variable/geist";
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -6,39 +6,42 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: oklch(1.0000 0 0);
-  --foreground: oklch(0.1822 0 0);
-  --card: oklch(0.9731 0 0);
-  --card-foreground: oklch(0.1822 0 0);
-  --popover: oklch(1.0000 0 0);
-  --popover-foreground: oklch(0.1822 0 0);
-  --primary: oklch(0.6888 0.1870 148.9208);
-  --primary-foreground: oklch(1.0000 0 0);
-  --secondary: oklch(0.1974 0.0082 17.8662);
-  --secondary-foreground: oklch(1.0000 0 0);
-  --muted: oklch(0.9488 0.0057 308.3936);
-  --muted-foreground: oklch(0.4423 0 0);
-  --accent: oklch(0.9731 0 0);
-  --accent-foreground: oklch(0.6888 0.1870 148.9208);
+  --background: #fff;
+  --foreground: var(--navy);
+  --card: #f5f6f4;
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --primary: #11665f;
+  --primary-foreground: #fff;
+  --secondary: var(--foreground);
+  --secondary-foreground: var(--background);
+  --muted: #edf1ef;
+  --muted-foreground: #53636a;
+  --accent: #e7f1eb;
+  --accent-foreground: var(--primary);
+  --border: #e1e7e4;
+  --input: #cdd7d3;
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: var(--foreground);
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --navy: #0b1723;
+  --teal: #0e4245;
+  --lime: #d7fa79;
   --destructive: oklch(0.5931 0.2338 25.4165);
   --destructive-foreground: oklch(1.0000 0 0);
-  --border: oklch(0.9401 0 0);
-  --input: oklch(0.9401 0 0);
-  --ring: oklch(0.6888 0.1870 148.9208);
-  --chart-1: oklch(0.6888 0.1870 148.9208);
-  --chart-2: oklch(0.1974 0.0082 17.8662);
   --chart-3: oklch(0.4509 0.1830 268.3898);
   --chart-4: oklch(0.5931 0.2338 25.4165);
   --chart-5: oklch(0.7640 0.1602 66.7394);
-  --sidebar: oklch(1.0000 0 0);
-  --sidebar-foreground: oklch(0.1822 0 0);
-  --sidebar-primary: oklch(0.6888 0.1870 148.9208);
-  --sidebar-primary-foreground: oklch(1.0000 0 0);
-  --sidebar-accent: oklch(0.9731 0 0);
-  --sidebar-accent-foreground: oklch(0.6888 0.1870 148.9208);
-  --sidebar-border: oklch(0.9401 0 0);
-  --sidebar-ring: oklch(0.6888 0.1870 148.9208);
-  --font-sans: 'Roboto Variable', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Geist Variable', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-serif: 'Georgia', serif;
   --font-mono: 'Fira Code', monospace;
   --radius: 0.5rem;
@@ -56,44 +59,44 @@
   --shadow-lg: 0px 4px 10px 0px hsl(0 0% 0% / 0.10), 0px 4px 6px -1px hsl(0 0% 0% / 0.10);
   --shadow-xl: 0px 4px 10px 0px hsl(0 0% 0% / 0.10), 0px 8px 10px -1px hsl(0 0% 0% / 0.10);
   --shadow-2xl: 0px 4px 10px 0px hsl(0 0% 0% / 0.25);
-  --tracking-normal: -0.02em;
+  --tracking-normal: -0.01em;
   --spacing: 0.25rem;
 }
 
 .dark {
-  --background: oklch(0.1822 0 0);
-  --foreground: oklch(1.0000 0 0);
-  --card: oklch(0.2090 0 0);
-  --card-foreground: oklch(1.0000 0 0);
-  --popover: oklch(0.2768 0 0);
-  --popover-foreground: oklch(1.0000 0 0);
-  --primary: oklch(0.6888 0.1870 148.9208);
-  --primary-foreground: oklch(0 0 0);
-  --secondary: oklch(0.2768 0 0);
-  --secondary-foreground: oklch(1.0000 0 0);
-  --muted: oklch(0.2768 0 0);
-  --muted-foreground: oklch(0.7668 0 0);
-  --accent: oklch(0.3211 0 0);
-  --accent-foreground: oklch(1.0000 0 0);
+  --background: var(--navy);
+  --foreground: #f6faf9;
+  --card: #132730;
+  --card-foreground: var(--foreground);
+  --popover: #162c36;
+  --popover-foreground: var(--foreground);
+  --primary: var(--lime);
+  --primary-foreground: var(--navy);
+  --secondary: var(--foreground);
+  --secondary-foreground: var(--background);
+  --muted: #203740;
+  --muted-foreground: #b7c9c9;
+  --accent: #264249;
+  --accent-foreground: var(--primary);
+  --border: #30444d;
+  --input: #4a6169;
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: var(--foreground);
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
   --destructive: oklch(0.5931 0.2338 25.4165);
   --destructive-foreground: oklch(1.0000 0 0);
-  --border: oklch(0.2768 0 0);
-  --input: oklch(0.2768 0 0);
-  --ring: oklch(0.6888 0.1870 148.9208);
-  --chart-1: oklch(0.6888 0.1870 148.9208);
-  --chart-2: oklch(0.4202 0 0);
   --chart-3: oklch(0.4509 0.1830 268.3898);
   --chart-4: oklch(0.5931 0.2338 25.4165);
   --chart-5: oklch(0.7640 0.1602 66.7394);
-  --sidebar: oklch(0 0 0);
-  --sidebar-foreground: oklch(0.7668 0 0);
-  --sidebar-primary: oklch(0.6888 0.1870 148.9208);
-  --sidebar-primary-foreground: oklch(0 0 0);
-  --sidebar-accent: oklch(0.2768 0 0);
-  --sidebar-accent-foreground: oklch(1.0000 0 0);
-  --sidebar-border: oklch(0.2768 0 0);
-  --sidebar-ring: oklch(0.6888 0.1870 148.9208);
-  --font-sans: 'Roboto Variable', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Geist Variable', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-serif: 'Georgia', serif;
   --font-mono: 'Fira Code', monospace;
   --radius: 0.5rem;
@@ -167,7 +170,7 @@
   --shadow-2xl: var(--shadow-2xl);
 
   --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
-  --tracking-tight: calc(var(--tracking-normal) - 0.025em);
+  --tracking-tight: calc(var(--tracking-normal) - 0.018em);
   --tracking-normal: var(--tracking-normal);
   --tracking-wide: calc(var(--tracking-normal) + 0.025em);
   --tracking-wider: calc(var(--tracking-normal) + 0.05em);
@@ -198,7 +201,7 @@
   flex-direction: column;
   min-block-size: 100dvh;
   inline-size: 100%;
-  max-inline-size: 48rem;
+  max-inline-size: 56rem;
   margin-inline: auto;
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   background: var(--background);
@@ -284,4 +287,127 @@ html {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+@theme inline {
+  --color-navy: var(--navy);
+  --color-teal: var(--teal);
+  --color-lime: var(--lime);
+}
+
+/* Keep the same contrast in the dark header regardless of device theme. */
+.kama-bar, .kama-auth > div:first-child {
+  --foreground: white;
+  --primary: var(--lime);
+  --primary-foreground: var(--navy);
+  --muted-foreground: #c4d4d5;
+  --card: #203641;
+  --muted: #28404b;
+  --border: #ffffff2b;
+  color: var(--foreground);
+}
+.kama-bar {
+  background: linear-gradient(115deg, var(--navy) 15%, var(--teal));
+  border-bottom: none;
+  min-height: 4.5rem;
+}
+.kama-bar [data-size="icon"], .kama-bar [data-variant="ghost"][aria-label^="Back"] {
+  background: var(--card);
+  border-radius: 50%;
+}
+.kama-bar h1 { font-weight: 500; }
+.kama-auth {
+  background: linear-gradient(var(--navy),var(--teal) 20rem);
+}
+.kama-auth header img { background: white; }
+.kama-welcome {
+  background:
+    linear-gradient(transparent 56%,var(--background) 88%),
+    radial-gradient(ellipse 65% 42% at 0 73%,var(--background),transparent),
+    radial-gradient(ellipse 65% 42% at 100% 73%,var(--background),transparent),
+    linear-gradient(var(--navy),var(--teal) 66%);
+}
+.kama-welcome section img { mask-image:linear-gradient(black 85%,transparent); }
+.kama-home .kama-bar { background: var(--navy); }
+.kama-home main {
+  background:linear-gradient(var(--navy),var(--teal) 10rem,var(--background) 15.5rem) no-repeat;
+}
+.kama-balance {
+  --primary-foreground:white;
+  background:transparent;
+  color:white;
+  margin-inline:-1rem;
+  padding-bottom:1.65rem;
+}
+.kama-navigation {
+  box-shadow:0 -4px 24px color-mix(in srgb,var(--navy) 4%,transparent);
+}
+.kama-navigation button[aria-current] > svg {
+  background:var(--lime);
+  color:var(--navy);
+  width:2.9rem;
+  height:1.9rem;
+  padding:.3rem;
+  border-radius:99px;
+}
+.kama-navigation button:not([aria-current]) > svg { margin-block:.325rem; }
+[data-slot="button"][data-variant="default"] {
+  border-radius:99px;
+  background:var(--lime);
+  color:var(--navy);
+  box-shadow:none;
+}
+[data-slot="button"][data-variant="default"]:enabled:active { filter:brightness(.93); }
+[data-slot="button"][data-variant="outline"]:not([aria-haspopup],[role="combobox"]) { border-radius:99px; }
+[data-slot="tabs-list"][data-variant="default"] {
+  height:auto;
+  border-radius:1.6rem;
+  background:var(--muted);
+}
+[data-variant="default"] > [data-slot="tabs-trigger"] {
+  border-radius:99px;
+  padding-inline:.3rem;
+}
+[data-variant="default"] > [data-slot="tabs-trigger"][data-active],
+.kama-segments [aria-pressed="true"] {
+  background:var(--foreground);
+  color:var(--background);
+  box-shadow:none;
+}
+.kama-segments [aria-pressed="false"] { background:transparent; border-color:transparent; }
+.kama-segments button,.kama-filters button { padding-inline:.5rem; font-size:.8125rem; }
+.kama-filters button { flex:1 0 auto; }
+[data-slot="sheet-content"][data-side="bottom"], [data-slot="drawer-popup"] {
+  border-top-left-radius:1.5rem;
+  border-top-right-radius:1.5rem;
+}
+[data-slot="card"] { border-radius:1rem; }
+.kama-shell :is(.text-\[11px\],.text-\[10px\]) {font-size:.75rem}
+.kama-shell :is(input,textarea):not([type=checkbox],[type=radio],[type=range],[type=file]):focus-visible {
+  border-color:var(--primary);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 12%,transparent);
+}
+.kama-navigation button[aria-current] > span:first-child {
+  background:var(--lime);
+  color:var(--navy);
+}
+.kama-bar .bg-popover {
+  --primary:var(--teal);
+  --muted:var(--accent);
+}
+.dark .kama-bar .bg-popover { --primary:var(--lime); }
+.kama-bar .text-destructive { color:#ffb6ad; }
+.kama-segments.grid-cols-3 {
+  grid-template-columns:1fr 1fr 1.35fr;
+}
+.kama-segments.grid-cols-3 button { padding-inline:.15rem; font-size:.75rem; }
+@media (max-width: 370px) {
+  [data-slot="tabs-list"].grid-cols-5 {
+    grid-template-columns:repeat(5,auto);
+    justify-content:space-between;
+  }
+  [data-slot="tabs-list"].grid-cols-5 [data-slot="tabs-trigger"] {
+    padding-inline:.25rem;
+  }
+  .kama-navigation button > span:last-child { font-size:.6875rem; }
 }

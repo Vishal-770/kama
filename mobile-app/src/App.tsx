@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowDownToLine, ArrowUpFromLine, Banknote, ChartNoAxesCombined, CreditCard, HandCoins, History, Landmark, Layers, List, Receipt, ScanLine, Shield, ShieldCheck, Sparkles, TrendingUp, Users, Wallet } from "lucide-react";
+import { LoaderCircle, ArrowDownToLine, ArrowUpFromLine, Banknote, ChartNoAxesCombined, CreditCard, HandCoins, History, Landmark, Layers, List, Receipt, ScanLine, Shield, ShieldCheck, Sparkles, TrendingUp, Users, Wallet } from "lucide-react";
 import { MobileBottomNav, type MobileTabId } from "@/components/mobile/MobileBottomNav";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
@@ -38,27 +38,42 @@ interface Route {
 }
 
 const directory = [
-  { page: "send", label: "Send money", icon: Banknote },
-  { page: "scan", label: "Scan & Pay", icon: ScanLine },
-  { page: "requests", label: "Request money", icon: HandCoins },
-  { page: "deposit", label: "Deposit cash", icon: ArrowDownToLine },
-  { page: "withdraw", label: "Withdraw cash", icon: ArrowUpFromLine },
-  { page: "bills", label: "Pay bills", icon: Receipt },
-  { page: "bank", label: "Bank transfer", icon: Landmark },
-  { page: "accounts", label: "Accounts & statements", icon: Wallet },
-  { page: "cards", label: "Virtual cards", icon: CreditCard },
-  { page: "mandates", label: "Autopay", icon: History },
-  { page: "beneficiaries", label: "Saved recipients", icon: Users },
-  { page: "transfers", label: "Transfer history", icon: List },
-  { page: "insights", label: "Insights", icon: ChartNoAxesCombined },
-  { page: "assistant", label: "Ask Kama", icon: Sparkles },
-  { page: "income", label: "Income Graph", icon: ChartNoAxesCombined },
-  { page: "sms", label: "SMS & Data Sync", icon: Receipt },
-  { page: "wealth", label: "Loans, FD/RD & Invest", icon: TrendingUp },
-  { page: "rails", label: "Cash, Cheques & SHG", icon: Layers },
-  { page: "sandbox_v3", label: "Identity, GST, AA & Family", icon: ShieldCheck },
-  { page: "disputes", label: "Disputes", icon: Shield },
+  { title: "Payments", services: [
+    { page: "send", label: "Send money", icon: Banknote },
+    { page: "scan", label: "Scan & Pay", icon: ScanLine },
+    { page: "requests", label: "Request money", icon: HandCoins },
+    { page: "bank", label: "Bank transfer", icon: Landmark },
+    { page: "bills", label: "Pay bills", icon: Receipt },
+    { page: "mandates", label: "Autopay", icon: History },
+  ] },
+  { title: "Accounts and cards", services: [
+    { page: "accounts", label: "Accounts & statements", icon: Wallet },
+    { page: "cards", label: "Virtual cards", icon: CreditCard },
+    { page: "deposit", label: "Deposit cash", icon: ArrowDownToLine },
+    { page: "withdraw", label: "Withdraw cash", icon: ArrowUpFromLine },
+    { page: "beneficiaries", label: "Saved recipients", icon: Users },
+    { page: "transfers", label: "Transfer history", icon: List },
+  ] },
+  { title: "Income and planning", services: [
+    { page: "assistant", label: "Ask Kama", icon: Sparkles },
+    { page: "income", label: "Income Graph", icon: ChartNoAxesCombined },
+    { page: "insights", label: "Insights", icon: ChartNoAxesCombined },
+    { page: "wealth", label: "Loans, FD/RD & Invest", icon: TrendingUp },
+  ] },
+  { title: "More tools", services: [
+    { page: "sms", label: "SMS & Data Sync", icon: Receipt },
+    { page: "rails", label: "Cash, Cheques & SHG", icon: Layers },
+    { page: "sandbox_v3", label: "Identity, GST, AA & Family", icon: ShieldCheck },
+    { page: "disputes", label: "Disputes", icon: Shield },
+  ] },
 ] as const;
+
+function LoadingScreen({ label }: { label: string }) {
+  return <div role="status" className="flex min-h-[60dvh] flex-1 flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
+    <LoaderCircle className="size-7 animate-spin text-primary" aria-hidden />
+    {label}
+  </div>;
+}
 
 function AppContent() {
   const { user, isHydrating, sessionState, restoreSession } = useAuth();
@@ -75,7 +90,7 @@ function AppContent() {
     }
   }, [user, sessionState, restoreSession]);
 
-  if (isHydrating) return <div className="m-auto p-6" role="status">Opening Kama…</div>;
+  if (isHydrating) return <LoadingScreen label="Opening Kama…" />;
   if (!user) return <div className="flex flex-1 flex-col">
     {auth ? <AuthScreen initialMode={auth} onBack={() => setAuth(undefined)} />
       : <OnboardingScreen onGetStarted={() => setAuth("register")} onSignIn={() => setAuth("login")} />}
@@ -146,7 +161,7 @@ function BankingApp() {
     setSetupDone(true);
     setSetup(undefined);
   }} />;
-  if (!setupDone) return <div className="m-auto p-6" role="status">Opening your accounts…</div>;
+  if (!setupDone) return <LoadingScreen label="Opening your accounts…" />;
 
   let content;
   switch (page) {
@@ -185,10 +200,20 @@ function BankingApp() {
     case "disputes": content = <Disputes key={route.entry ?? "all"} back={back} entry={route.entry ? disputeEntry : undefined} detail={activity} />; break;
     case "services":
       content = <Screen title="Banking services" back={back}>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          {directory.map(({ page: destination, label, icon: Icon }) =>
-            <Button variant="outline" className="h-auto min-h-12 justify-start gap-2.5 rounded-xl bg-card px-3 py-3 text-left active:scale-[0.98]" key={destination} onClick={() => go(destination)}><Icon className="size-4 shrink-0 text-primary" />{label}</Button>
-          )}
+        <div className="space-y-6">
+          {directory.map(({ title, services }) => (
+            <section key={title}>
+              <h2 className="mb-3 text-lg font-medium tracking-tight">{title}</h2>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {services.map(({ page: destination, label, icon: Icon }) => (
+                  <Button key={destination} variant="ghost" onClick={() => go(destination)}
+                    className="min-w-0 flex-col items-start justify-start gap-3 rounded-2xl bg-card p-3.5 text-left leading-snug">
+                    <Icon className="size-5 shrink-0 text-primary" />{label}
+                  </Button>
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
       </Screen>; break;
   }
@@ -198,7 +223,7 @@ function BankingApp() {
       {activityMounted && <div hidden={page !== "activity" || Boolean(route.entry)}>
         <ActivityScreen initialTab={activityTab} onTransaction={activity} />
       </div>}
-      <Suspense fallback={<div className="p-6" role="status">Loading…</div>}>{content}</Suspense>
+      <Suspense fallback={<LoadingScreen label="Loading…" />}>{content}</Suspense>
     </div>
     {active && !route.entry && <MobileBottomNav activeTab={active} onTabChange={go} />}
   </div>;
