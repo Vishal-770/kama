@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -23,10 +23,19 @@ Nickname = Annotated[
 
 class OpenAccount(Input):
     nickname: Nickname | None = None
+    account_code: Literal[
+        "A", "B", "C", "D", "E", "F", "G", "H", "W", "S", "L1", "L2", "L3"
+    ] = "B"
+    product_type: str = "regular_savings"
+    holder_type: Literal["single", "joint", "group", "minor"] = "single"
+    business_id: str | None = None
 
 
 class Rename(Input):
-    nickname: Nickname
+    nickname: Nickname | None = None
+    min_balance_rule: int | None = Field(default=None, ge=0, le=MAX_INT)
+    overdraft_limit: int | None = Field(default=None, ge=0, le=MAX_INT)
+    business_id: str | None = Field(default=None, min_length=1, max_length=64)
 
 
 class Cash(Input):
@@ -52,6 +61,18 @@ class AccountInfo(Balance):
     account_number: UUID
     owner: str
     nickname: str | None
+    account_code: str = "B"
+    product_type: str = "regular_savings"
+    holder_type: str = "single"
+    kyc_level: str = "none"
+    bank_name: str | None = None
+    branch: str | None = None
+    ifsc: str | None = None
+    min_balance_rule: int | None = None
+    overdraft_limit: int | None = None
+    business_id: str | None = None
+    opened_on: date | None = None
+    status: str = "active"
     status: str
     created_at: datetime
     updated_at: datetime

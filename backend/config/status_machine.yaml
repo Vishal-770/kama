@@ -1,0 +1,8 @@
+# Payment status state machine (Section 19 R1)
+transitions:
+  initiated: [pending, success, failed]
+  pending: [success, failed, reversed]
+  success: [reversed, disputed]
+  failed: []
+  reversed: []
+  disputed: [reversed]

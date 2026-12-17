@@ -4,6 +4,7 @@ import decodeQr from "jsqr";
 import { toDataURL } from "qrcode";
 import { toast } from "sonner";
 import { ConfirmDrawer } from "@/components/mobile/ConfirmDrawer";
+import { MobileSelect } from "@/components/mobile/MobileSelect";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/api";
 import type { AccountInfo } from "@/types/api";
@@ -162,7 +163,7 @@ function Scanner({ resolve }: { resolve: (uri: string) => Promise<void> }) {
 
 export function UpiScreen({ activity }: { activity: (entry?: number) => void }) {
   const accounts = useBankData<AccountInfo[]>("/accounts");
-  const [mode, setMode] = useState<"pay" | "receive">("pay");
+  const [mode, setMode] = useState<"pay" | "receive" | "lite">("pay");
   const [recipient, setRecipient] = useState<(UpiResolution & { amount?: number | null; note?: string | null })>();
   const [payment, setPayment] = useState<Payment>();
   const active = (accounts.data ?? []).filter(item => item.status === "active");
@@ -175,15 +176,18 @@ export function UpiScreen({ activity }: { activity: (entry?: number) => void }) 
 
   if (payment) return <PaymentReview payment={payment} back={() => setPayment(undefined)}
     done={() => { setPayment(undefined); setRecipient(undefined); }} activity={activity} />;
-  return <Screen title={mode === "pay" ? "Scan & Pay" : "Receive money"}>
+  return <Screen title={mode === "pay" ? "Scan & Pay" : mode === "receive" ? "Receive money" : "UPI Lite & Circle"}>
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">Kama @kama addresses work within the sandbox.</p>
       <div className="flex flex-wrap gap-2">
         <Button aria-pressed={mode === "pay"} className="h-11 rounded-xl" variant={mode === "pay" ? "default" : "outline"} onClick={() => setMode("pay")}>Pay with UPI</Button>
         <Button aria-pressed={mode === "receive"} className="h-11 rounded-xl" variant={mode === "receive" ? "default" : "outline"} onClick={() => setMode("receive")}>Receive money</Button>
+        <Button aria-pressed={mode === "lite"} className="h-11 rounded-xl" variant={mode === "lite" ? "default" : "outline"} onClick={() => setMode("lite")}>Lite & Circle</Button>
       </div>
       {!accounts.data ? <LoadState error={accounts.error} reload={accounts.reload} /> : mode === "receive"
         ? <Receive accounts={active} />
+        : mode === "lite"
+        ? <LiteAndCircle accounts={active} />
         : recipient ? <ActionForm label="Review UPI payment" submit={form => {
           const amount = amountFrom(form);
           const from_account_id = Number(form.get("account"));
@@ -196,19 +200,21 @@ export function UpiScreen({ activity }: { activity: (entry?: number) => void }) 
             challenge: { operation: "upi_pay", from_account_id, vpa: recipient.vpa, amount },
           });
         }}>
-          <h2>{recipient.full_name || recipient.username}</h2>
-          <p>{recipient.vpa}</p>
-          <Button variant="ghost" type="button" onClick={() => setRecipient(undefined)}>Change recipient</Button>
+          <div className="rounded-2xl border border-border bg-card p-3.5">
+            <h2 className="text-base font-semibold">{recipient.full_name || recipient.username}</h2>
+            <p className="font-mono text-xs text-muted-foreground">{recipient.vpa}</p>
+            <Button variant="ghost" type="button" className="mt-1 h-9 px-2 text-xs text-primary" onClick={() => setRecipient(undefined)}>Change recipient</Button>
+          </div>
           <AccountSelect accounts={active} label="Pay from" />
           <AmountField value={recipient.amount} />
-          <label>Description<input name="description" defaultValue={recipient.note ?? ""} maxLength={255} /></label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">Description<input name="description" defaultValue={recipient.note ?? ""} maxLength={255} className={fieldClassName} /></label>
         </ActionForm> : <>
           <Scanner resolve={readQr} />
           <ActionForm label="Find recipient" submit={async form => {
             const vpa = textField(form, "vpa").toLowerCase();
             setRecipient(await apiRequest<UpiResolution>(`/upi/resolve?vpa=${encodeURIComponent(vpa)}`));
           }}>
-            <label>Kama VPA<input name="vpa" placeholder="name@kama" autoCapitalize="none" inputMode="email" required minLength={7} maxLength={54} /></label>
+            <label className="flex flex-col gap-1.5 text-sm font-medium">Kama VPA<input name="vpa" placeholder="name@kama" autoCapitalize="none" inputMode="email" required minLength={7} maxLength={54} className={fieldClassName} /></label>
           </ActionForm>
         </>}
     </div>
@@ -263,7 +269,7 @@ function Receive({ accounts }: { accounts: AccountInfo[] }) {
       const payload = await apiRequest<UpiQrPayload>("/upi/qr", { method: "POST", body: { vpa: textField(form, "vpa"), amount } });
       setImage(await toDataURL(payload.uri, { width: 480, margin: 3 }));
     }}>
-      <label className="flex flex-col gap-1.5 text-sm font-medium">QR address<select aria-label="QR address" name="vpa" defaultValue={active.find(h => h.is_primary)?.vpa} className={fieldClassName}>{active.map(h => <option key={h.id}>{h.vpa}</option>)}</select></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">QR address<MobileSelect ariaLabel="QR address" name="vpa" defaultValue={active.find(h => h.is_primary)?.vpa ?? active[0]?.vpa} options={active.map(h => ({ value: h.vpa, label: h.vpa }))} /></label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">Request amount (optional)<input inputMode="decimal" name="amount" className={fieldClassName} /></label>
     </ActionForm>}
     {image && <>
@@ -302,4 +308,111 @@ function Receive({ accounts }: { accounts: AccountInfo[] }) {
       }}
     />
   </div>;
+}
+
+function LiteAndCircle({ accounts }: { accounts: AccountInfo[] }) {
+  const [circleId, setCircleId] = useState("");
+  return (
+    <div className="flex flex-col gap-5">
+      <ActionForm
+        label="Top up UPI Lite"
+        submit={async form => {
+          const res = await apiRequest<{ lite_balance: number }>("/upi/lite/topup", {
+            method: "POST",
+            body: { account_id: Number(form.get("account")), amount: amountFrom(form) },
+          });
+          toast.success(`UPI Lite balance: ₹${(res.lite_balance / 100).toFixed(2)}`);
+          notifyBankingChange();
+        }}
+      >
+        <AccountSelect accounts={accounts} label="Source account" />
+        <AmountField label="Top-up amount (₹)" />
+      </ActionForm>
+
+      <ActionForm
+        label="Pay via UPI Lite"
+        submit={async form => {
+          const res = await apiRequest<{ lite_balance: number }>("/upi/lite/pay", {
+            method: "POST",
+            body: {
+              account_id: Number(form.get("account")),
+              vpa: textField(form, "vpa"),
+              amount: amountFrom(form),
+            },
+          });
+          toast.success(`Paid via UPI Lite. Remaining: ₹${(res.lite_balance / 100).toFixed(2)}`);
+          notifyBankingChange();
+        }}
+      >
+        <AccountSelect accounts={accounts} label="Lite account" />
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
+          Merchant / Recipient VPA
+          <input name="vpa" required placeholder="chai@okaxis" autoCapitalize="none" className={fieldClassName} />
+        </label>
+        <AmountField label="Amount (₹)" />
+      </ActionForm>
+
+      <ActionForm
+        label="Refund UPI Lite to bank"
+        submit={async form => {
+          const res = await apiRequest<{ refunded: number }>("/upi/lite/refund", {
+            method: "POST",
+            body: { account_id: Number(form.get("account")) },
+          });
+          toast.success(`Refunded ₹${(res.refunded / 100).toFixed(2)} back to account.`);
+          notifyBankingChange();
+        }}
+      >
+        <AccountSelect accounts={accounts} label="Account to refund" />
+      </ActionForm>
+
+      <ActionForm
+        label="Create UPI Circle delegation"
+        submit={async form => {
+          const res = await apiRequest<{ id: string }>("/upi/circle", {
+            method: "POST",
+            body: {
+              account_id: Number(form.get("account")),
+              secondary_username: textField(form, "secondary"),
+              per_tx_limit: amountFrom(form, "per_tx"),
+              total_limit: amountFrom(form, "total"),
+            },
+          });
+          setCircleId(res.id);
+          toast.success(`UPI Circle created: ${res.id}`);
+        }}
+      >
+        <AccountSelect accounts={accounts} label="Primary account" />
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
+          Delegate username
+          <input name="secondary" required minLength={3} placeholder="family_member" autoCapitalize="none" className={fieldClassName} />
+        </label>
+        <AmountField name="per_tx" label="Per-transaction limit (₹)" />
+        <AmountField name="total" label="Total limit (₹)" />
+      </ActionForm>
+
+      <ActionForm
+        label="Pay using UPI Circle"
+        submit={async form => {
+          const id = textField(form, "delegation_id");
+          await apiRequest(`/upi/circle/${encodeURIComponent(id)}/pay`, {
+            method: "POST",
+            body: { vpa: textField(form, "vpa"), amount: amountFrom(form) },
+          });
+          toast.success("UPI Circle payment completed.");
+          notifyBankingChange();
+        }}
+      >
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
+          Delegation ID
+          <input name="delegation_id" required value={circleId} onChange={e => setCircleId(e.target.value)} placeholder="circ_..." className={fieldClassName} />
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
+          Recipient VPA
+          <input name="vpa" required placeholder="grocer@okicici" autoCapitalize="none" className={fieldClassName} />
+        </label>
+        <AmountField label="Amount (₹)" />
+      </ActionForm>
+    </div>
+  );
 }

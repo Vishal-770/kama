@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Check, Loader2, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { MobileSelect } from "@/components/mobile/MobileSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -226,18 +227,13 @@ export function TransactionDetailSheet({
                 <Label htmlFor="income-purpose-select" className="text-xs">
                   Category
                 </Label>
-                <select
+                <MobileSelect
                   id="income-purpose-select"
+                  ariaLabel="Category"
                   value={purpose}
-                  onChange={(e) => setPurpose(e.target.value as IncomePurpose)}
-                  className="h-11 w-full rounded-xl border border-input bg-background px-3 text-xs text-foreground"
-                >
-                  {options.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(v) => setPurpose(v as IncomePurpose)}
+                  options={options}
+                />
               </div>
 
               <div className="space-y-1.5">

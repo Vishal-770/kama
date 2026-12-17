@@ -37,14 +37,64 @@ Key = Annotated[
 
 @router.post("/accounts", status_code=201, response_model=AccountInfo)
 async def create_account(current: Current, db: DB, body: OpenAccount | None = None):
+    from app.core.config_loader import get_config
+    from app.services.v3_foundations import get_or_create_person
+
+    account_code = body.account_code if body else "B"
+    product_type = body.product_type if body else "regular_savings"
+    holder_type = body.holder_type if body else "single"
+    business_id = body.business_id if body else None
+
+    types_cfg = get_config("account_types")["types"]
+    type_meta = types_cfg.get(account_code)
+    if not type_meta or product_type not in type_meta.get("allowed_products", []):
+        raise HTTPException(
+            422, f"Invalid account_code/product_type: {account_code}/{product_type}"
+        )
+
+    if holder_type == "minor" and account_code in ("C", "D", "L1", "L2", "L3"):
+        raise HTTPException(422, f"Minor holder not allowed for account code {account_code}")
+    if account_code == "D" and holder_type != "group":
+        raise HTTPException(422, "Group account (Code D) requires holder_type='group'")
+    if account_code == "G" and holder_type not in ("joint", "minor"):
+        raise HTTPException(422, "Joint/Family account (Code G) requires holder_type='joint' or 'minor'")
+    if business_id is not None and account_code not in ("C", "L2"):
+        raise HTTPException(422, f"business_id is not allowed for account code {account_code}")
+
+    person = await get_or_create_person(db, current.username)
+    if business_id is not None:
+        from app.models import BusinessProfile
+
+        biz = await db.get(BusinessProfile, business_id)
+        if not biz or biz.owner_person_id != person.id:
+            raise HTTPException(404, "Business profile not found")
+
+    is_virtual_no_branch = account_code in ("W", "H")
     account = await db.scalar(
         insert(Account)
         .values(
             owner=current.username,
+            person_id=person.id,
             currency="INR",
             nickname=body.nickname if body else None,
+            account_code=account_code,
+            product_type=product_type,
+            holder_type=holder_type,
+            business_id=business_id,
+            kyc_level=person.kyc_level,
+            bank_name=(
+                "Kama Wallet"
+                if account_code == "W"
+                else "Kama Household"
+                if account_code == "H"
+                else "Kama Bank"
+            ),
+            branch=None if is_virtual_no_branch else "Digital",
+            ifsc="N/A" if is_virtual_no_branch else "KAMA0000001",
+            min_balance_rule=0,
+            overdraft_limit=0,
         )
-        .on_conflict_do_nothing(constraint="OWNER_CURRENCY_KEY")
+        .on_conflict_do_nothing(constraint="OWNER_CURRENCY_CODE_PRODUCT_KEY")
         .returning(Account)
     )
     if account is None:
@@ -79,7 +129,31 @@ async def balance(id: ID, current: Current, db: DB):
 async def rename(id: ID, body: Rename, current: Current, db: DB):
     account = await bank.owned(db, current.username, id, lock=True)
     bank.active(account)
-    account.nickname = body.nickname
+    if body.nickname is not None:
+        account.nickname = body.nickname
+    if body.min_balance_rule is not None:
+        if account.account_code not in ("B", "C"):
+            raise HTTPException(
+                422, f"min_balance_rule cannot be set on account code {account.account_code}"
+            )
+        account.min_balance_rule = body.min_balance_rule
+    if body.overdraft_limit is not None:
+        if account.account_code not in ("A", "B", "C", "L2") or account.holder_type == "minor":
+            raise HTTPException(
+                422, f"overdraft_limit is not allowed for {account.account_code}/{account.holder_type}"
+            )
+        account.overdraft_limit = body.overdraft_limit
+    if body.business_id is not None:
+        if account.account_code not in ("C", "L2"):
+            raise HTTPException(
+                422, f"business_id is not allowed on account code {account.account_code}"
+            )
+        from app.models import BusinessProfile
+
+        biz = await db.get(BusinessProfile, body.business_id)
+        if not biz or biz.owner_person_id != account.person_id:
+            raise HTTPException(404, "Business profile not found")
+        account.business_id = body.business_id
     bank.audit(db, current.username, "rename_account", id)
     await db.commit()
     await db.refresh(account)
@@ -166,6 +240,9 @@ class History(Pagination):
     q: str | None = Field(None, min_length=1, max_length=100)
     min_amount: int | None = Field(None, gt=0, le=MAX_INT)
     max_amount: int | None = Field(None, gt=0, le=MAX_INT)
+    channel: str | None = None
+    status: str | None = None
+    counterparty_type: str | None = None
 
 
 class AllHistory(History):
@@ -247,6 +324,12 @@ async def history(db, actor, filters, account_id=None, category=None):
         query = query.where(func.abs(Entry.amount) >= filters.min_amount)
     if filters.max_amount is not None:
         query = query.where(func.abs(Entry.amount) <= filters.max_amount)
+    if filters.channel:
+        query = query.where(Entry.channel == filters.channel)
+    if filters.status:
+        query = query.where(Entry.status == filters.status)
+    if filters.counterparty_type:
+        query = query.where(Entry.counterparty_type == filters.counterparty_type)
     return await paginate(db, query, Entry, filters)
 
 

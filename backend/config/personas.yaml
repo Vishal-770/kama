@@ -1,0 +1,135 @@
+# Persona library (Section 4.1 & S1)
+personas:
+  daily_wage_worker:
+    income_pattern: per_task
+    accounts: [A]
+    behavior_profiles: [cash_heavy, thin_file]
+    monthly_income_min_paise: 800000
+    monthly_income_max_paise: 1500000
+    seasonality: [1.0, 1.0, 1.0, 0.9, 0.9, 0.8, 0.8, 0.9, 1.0, 1.1, 1.1, 1.0]
+  mgnrega_worker:
+    income_pattern: benefit_based
+    accounts: [A]
+    behavior_profiles: [benefit_dependent, cash_heavy]
+    monthly_income_min_paise: 450000
+    monthly_income_max_paise: 900000
+    seasonality: [1.1, 1.1, 1.0, 0.8, 0.7, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.1]
+  small_farmer:
+    income_pattern: seasonal
+    accounts: [A, L2]
+    behavior_profiles: [seasonal, benefit_dependent]
+    monthly_income_min_paise: 700000
+    monthly_income_max_paise: 1800000
+    seasonality: [1.3, 1.0, 0.8, 1.4, 0.7, 0.6, 0.6, 0.7, 0.9, 1.5, 1.4, 1.1]
+  dairy_farmer:
+    income_pattern: steady
+    accounts: [E, B]
+    behavior_profiles: [steady, saver]
+    monthly_income_min_paise: 1200000
+    monthly_income_max_paise: 2500000
+    seasonality: [1.0, 1.0, 1.0, 0.95, 0.95, 1.0, 1.05, 1.05, 1.0, 1.05, 1.05, 1.0]
+  tailor:
+    income_pattern: per_task
+    accounts: [B, W]
+    behavior_profiles: [upi_heavy, seasonal]
+    monthly_income_min_paise: 1500000
+    monthly_income_max_paise: 3000000
+    seasonality: [0.9, 0.9, 1.1, 1.1, 1.0, 0.8, 0.8, 1.0, 1.2, 1.4, 1.3, 1.0]
+  tutor:
+    income_pattern: steady
+    accounts: [B, S]
+    behavior_profiles: [upi_heavy, steady, saver]
+    monthly_income_min_paise: 1800000
+    monthly_income_max_paise: 3500000
+    seasonality: [1.0, 1.0, 0.9, 0.8, 0.7, 1.0, 1.1, 1.1, 1.1, 1.1, 1.1, 1.0]
+  delivery_rider:
+    income_pattern: per_task
+    accounts: [B, F]
+    behavior_profiles: [upi_heavy, high_churn]
+    monthly_income_min_paise: 1800000
+    monthly_income_max_paise: 3200000
+    seasonality: [1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.1, 1.0, 1.1, 1.25, 1.2, 1.1]
+  cab_driver:
+    income_pattern: per_task
+    accounts: [B, F, L3]
+    behavior_profiles: [upi_heavy, over_indebted]
+    monthly_income_min_paise: 2200000
+    monthly_income_max_paise: 4200000
+    seasonality: [1.0, 1.0, 1.0, 1.0, 1.05, 0.95, 0.95, 1.0, 1.05, 1.15, 1.15, 1.1]
+  freelancer_foreign:
+    income_pattern: mixed
+    accounts: [B, C, L1]
+    behavior_profiles: [upi_heavy, saver]
+    monthly_income_min_paise: 4500000
+    monthly_income_max_paise: 12000000
+    seasonality: [1.0, 1.0, 1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.1, 0.9]
+  street_vendor:
+    income_pattern: per_task
+    accounts: [B, W]
+    behavior_profiles: [upi_heavy, cash_heavy]
+    monthly_income_min_paise: 1400000
+    monthly_income_max_paise: 2800000
+    seasonality: [1.0, 1.0, 1.05, 1.0, 0.95, 0.85, 0.85, 0.95, 1.1, 1.25, 1.2, 1.1]
+  small_shop_owner:
+    income_pattern: mixed
+    accounts: [C, B, L2]
+    behavior_profiles: [upi_heavy, steady]
+    monthly_income_min_paise: 3500000
+    monthly_income_max_paise: 8500000
+    seasonality: [1.0, 0.95, 1.0, 1.0, 0.95, 0.9, 0.9, 1.0, 1.15, 1.35, 1.3, 1.1]
+  shg_member:
+    income_pattern: group
+    accounts: [A, D]
+    behavior_profiles: [steady, cash_heavy]
+    monthly_income_min_paise: 900000
+    monthly_income_max_paise: 1800000
+    seasonality: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  domestic_worker:
+    income_pattern: steady
+    accounts: [A, B]
+    behavior_profiles: [cash_heavy, steady]
+    monthly_income_min_paise: 900000
+    monthly_income_max_paise: 1600000
+    seasonality: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.1, 1.0]
+  salaried_low_wage:
+    income_pattern: steady
+    accounts: [B, L1]
+    behavior_profiles: [steady, new_to_credit]
+    monthly_income_min_paise: 1600000
+    monthly_income_max_paise: 2800000
+    seasonality: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.0, 1.0]
+  migrant_worker:
+    income_pattern: steady
+    accounts: [A, B]
+    behavior_profiles: [remittance_dependent, cash_heavy]
+    monthly_income_min_paise: 1400000
+    monthly_income_max_paise: 2200000
+    seasonality: [1.0, 1.0, 1.0, 1.0, 0.9, 0.9, 1.0, 1.0, 1.0, 1.1, 1.1, 1.0]
+  elderly_pensioner:
+    income_pattern: benefit_based
+    accounts: [A, S]
+    behavior_profiles: [benefit_dependent, saver]
+    monthly_income_min_paise: 500000
+    monthly_income_max_paise: 1200000
+    seasonality: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+  homemaker_household:
+    income_pattern: mixed
+    accounts: [B, H]
+    behavior_profiles: [remittance_dependent, upi_heavy]
+    monthly_income_min_paise: 1000000
+    monthly_income_max_paise: 2500000
+    seasonality: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.05, 1.15, 1.1, 1.0]
+  small_contractor:
+    income_pattern: mixed
+    accounts: [C, L2, L3]
+    behavior_profiles: [seasonal, late_payer]
+    monthly_income_min_paise: 4000000
+    monthly_income_max_paise: 10000000
+    seasonality: [1.1, 1.1, 1.2, 1.1, 1.0, 0.7, 0.6, 0.7, 0.9, 1.1, 1.2, 1.2]
+  mfi_borrower:
+    income_pattern: mixed
+    accounts: [A, L3]
+    behavior_profiles: [over_indebted, late_payer]
+    monthly_income_min_paise: 1000000
+    monthly_income_max_paise: 1800000
+    seasonality: [1.0, 1.0, 1.0, 1.0, 0.9, 0.9, 0.9, 1.0, 1.0, 1.1, 1.1, 1.0]

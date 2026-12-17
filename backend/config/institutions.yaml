@@ -1,0 +1,91 @@
+# Seeded institutions and physical points (Section 1.4 & F4)
+institutions:
+  - code: SWIGGY_SIM
+    type: platform
+    name: Swiggy Delivery Sandbox
+    payout_cycle: weekly
+    trust_level: high
+    narration_style_id: platform_neft
+    city: Bengaluru
+  - code: ZOMATO_SIM
+    type: platform
+    name: Zomato Fleet Sandbox
+    payout_cycle: weekly
+    trust_level: high
+    narration_style_id: platform_neft
+    city: Gurugram
+  - code: URBANCO_SIM
+    type: platform
+    name: Urban Partners Sandbox
+    payout_cycle: weekly
+    trust_level: high
+    narration_style_id: platform_imps
+    city: New Delhi
+  - code: NANDINI_DAIRY
+    type: coop
+    name: Karnataka Milk Coop Sandbox
+    payout_cycle: fortnightly
+    trust_level: high
+    narration_style_id: coop_ach
+    city: Mysuru
+  - code: GOV_DBT
+    type: govt
+    name: DBT Bharat Sandbox
+    payout_cycle: quarterly
+    trust_level: high
+    narration_style_id: dbt_nach
+    city: New Delhi
+  - code: MGNREGA_GOV
+    type: govt
+    name: Rural Employment Wages Sandbox
+    payout_cycle: irregular
+    trust_level: high
+    narration_style_id: govt_neft
+    city: Patna
+  - code: KAMA_MFI
+    type: lender
+    name: Grameen Microfinance Sandbox
+    payout_cycle: monthly
+    trust_level: medium
+    narration_style_id: nach_emi
+    city: Lucknow
+  - code: HDFC_EXT
+    type: bank
+    name: HDFC External Sandbox Bank
+    payout_cycle: instant
+    trust_level: high
+    narration_style_id: hdfc_style
+    city: Mumbai
+  - code: SBI_EXT
+    type: bank
+    name: SBI External Sandbox Bank
+    payout_cycle: instant
+    trust_level: high
+    narration_style_id: sbi_style
+    city: Bengaluru
+physical_points:
+  - point_type: branch
+    code: BR-BLR-001
+    name: Kama Indiranagar Branch
+    city: Bengaluru
+    operator: Kama Bank
+  - point_type: cdm
+    code: CDM-BLR-01
+    name: Kama Indiranagar CDM 01
+    city: Bengaluru
+    operator: Kama Bank
+  - point_type: cdm
+    code: CDM-BLR-02
+    name: Kama Koramangala CDM 02
+    city: Bengaluru
+    operator: Kama Bank
+  - point_type: atm
+    code: ATM-BLR-01
+    name: Kama MG Road ATM
+    city: Bengaluru
+    operator: Kama Bank
+  - point_type: bc_agent
+    code: BC-PAT-009
+    name: Gramin BC Point 009
+    city: Patna
+    operator: BC Network

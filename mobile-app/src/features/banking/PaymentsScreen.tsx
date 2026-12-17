@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Droplet, Flame, Globe, Lightbulb, Phone, Tv } from "lucide-react";
+import { Droplet, Flame, Globe, Lightbulb, Phone, Receipt, Tv } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDrawer } from "@/components/mobile/ConfirmDrawer";
+import { EmptyStateCard } from "@/components/mobile/EmptyStateCard";
+import { MobileSelect } from "@/components/mobile/MobileSelect";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/api";
@@ -65,10 +67,13 @@ function Bills({ accounts, review }: WorkspaceProps) {
         key={value} onClick={() => { setCategory(value); setId(""); }}><Icon className="size-4" /> {label}</Button>
     )}</div>
     {category && (!billers.data ? <LoadState error={billers.error} reload={billers.reload} /> : billers.data.length === 0 ? <p className="text-sm text-muted-foreground">No billers in this category.</p> :
-      <label className="flex flex-col gap-1.5 text-sm font-medium">Biller<select aria-label="Biller" value={id} onChange={event => setId(event.target.value)} className={fieldClassName}>
-        <option value="">Choose a biller</option>
-        {billers.data.map(item => <option key={item.biller_id} value={item.biller_id}>{item.name}</option>)}
-      </select></label>)}
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Biller<MobileSelect
+        ariaLabel="Biller"
+        value={id}
+        onValueChange={setId}
+        placeholder="Choose a biller"
+        options={billers.data.map(item => ({ value: item.biller_id, label: item.name }))}
+      /></label>)}
     {biller && <ActionForm key={id} label="Review bill payment" submit={form => {
       const amount = amountFrom(form);
       if (amount < biller.min_amount || amount > biller.max_amount) throw new Error("Enter an amount within the biller’s limits.");
@@ -87,11 +92,14 @@ function Bills({ accounts, review }: WorkspaceProps) {
       <p className="text-xs text-muted-foreground">Accepted amounts {formatPaise(biller.min_amount)} to {formatPaise(biller.max_amount)}.</p>
     </ActionForm>}
     <h2 className="pt-2 text-lg font-semibold">Bill payments</h2>
-    {!payments.data ? <LoadState error={payments.error} reload={payments.reload} /> :
+    {!payments.data ? <LoadState error={payments.error} reload={payments.reload} /> : payments.data.length === 0 ? (
+      <EmptyStateCard icon={Receipt} title="No bill payments yet" description="Choose a category above to pay electricity, mobile, gas, or water bills." />
+    ) : (
       <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">{payments.data.map(row => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
         <div><strong>{row.biller_name}</strong><p className="text-xs text-muted-foreground">{dateTime(row.created_at)}</p><p className="font-mono text-xs text-muted-foreground">BBPS {row.reference_number}</p></div>
         <div className="text-right"><strong className="tabular-nums">{formatPaise(row.amount)}</strong><p className="text-xs capitalize text-muted-foreground">{row.status}</p></div>
-      </li>)}{!payments.data.length && <li className="py-3 text-muted-foreground">No bill payments yet.</li>}</ul>}
+      </li>)}</ul>
+    )}
   </div>;
 }
 
@@ -131,21 +139,29 @@ function External({ accounts, review }: WorkspaceProps) {
       <AccountSelect accounts={accounts} label="Pay from" />
       <label className="flex flex-col gap-1.5 text-sm font-medium">Beneficiary name<input name="beneficiary" required maxLength={64} className={fieldClassName} /></label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">Beneficiary account number<input name="number" required inputMode="numeric" pattern="[0-9]{9,18}" className={fieldClassName} /></label>
-      <label className="flex flex-col gap-1.5 text-sm font-medium">Transfer method<select aria-label="Transfer method" name="rail" className={fieldClassName}>
-        <option disabled={bank && !bank.imps_supported}>IMPS</option>
-        <option disabled={bank && !bank.neft_supported}>NEFT</option>
-        <option disabled={bank && !bank.rtgs_supported}>RTGS</option>
-      </select></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Transfer method<MobileSelect
+        ariaLabel="Transfer method"
+        name="rail"
+        defaultValue={(!bank || bank.imps_supported) ? "IMPS" : bank.neft_supported ? "NEFT" : "RTGS"}
+        options={[
+          ...(!bank || bank.imps_supported ? [{ value: "IMPS", label: "IMPS" }] : []),
+          ...(!bank || bank.neft_supported ? [{ value: "NEFT", label: "NEFT" }] : []),
+          ...(!bank || bank.rtgs_supported ? [{ value: "RTGS", label: "RTGS" }] : []),
+        ]}
+      /></label>
       <p className="text-xs text-muted-foreground">IMPS maximum {formatPaise(IMPS_MAX)} · RTGS minimum {formatPaise(RTGS_MIN)}</p>
       <AmountField />
       <label className="flex flex-col gap-1.5 text-sm font-medium">Description<input name="description" maxLength={255} className={fieldClassName} /></label>
     </ActionForm>
     <h2 className="pt-2 text-lg font-semibold">Bank transfer history</h2>
-    {!history.data ? <LoadState error={history.error} reload={history.reload} /> :
+    {!history.data ? <LoadState error={history.error} reload={history.reload} /> : history.data.length === 0 ? (
+      <EmptyStateCard icon={Globe} title="No external transfers yet" description="Send via IMPS, NEFT, or RTGS using a beneficiary IFSC above." />
+    ) : (
       <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">{history.data.map(row => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
         <div><strong>{row.beneficiary_name}</strong><p className="text-xs text-muted-foreground">{row.bank_name} · {row.rail} · {row.status}</p><p className="font-mono text-xs text-muted-foreground">UTR {row.utr}</p></div>
         <div className="text-right"><strong className="tabular-nums">{formatPaise(row.amount)}</strong><p className="text-xs text-muted-foreground">{dateTime(row.created_at)}</p></div>
-      </li>)}{!history.data.length && <li className="py-3 text-muted-foreground">No external transfers yet.</li>}</ul>}
+      </li>)}</ul>
+    )}
   </div>;
 }
 
@@ -154,13 +170,16 @@ function Requests({ accounts, review }: WorkspaceProps) {
   const [create, setCreate] = useState(false);
   const [pay, setPay] = useState<PaymentRequestInfo>();
   const [busy, setBusy] = useState(false);
+  const [pendingAction, setPendingAction] = useState<{ id: number; action: "decline" | "cancel" } | null>(null);
   const requests = useBankData<PaymentRequestInfo[]>(`/payment-requests?role=${tab}`);
-  async function respond(id: number, action: "decline" | "cancel") {
-    if (busy || !window.confirm(action === "decline" ? "Decline this request?" : "Cancel this request?")) return;
+  async function confirmRespond() {
+    if (busy || !pendingAction) return;
+    const { id, action } = pendingAction;
     setBusy(true);
     try {
       await apiRequest(`/payment-requests/${id}/${action}`, { method: "POST" });
       toast.success(action === "decline" ? "Request declined." : "Request cancelled.");
+      setPendingAction(null);
       notifyBankingChange();
     } catch (cause) { toast.error(errorText(cause)); }
     finally { setBusy(false); }
@@ -211,9 +230,19 @@ function Requests({ accounts, review }: WorkspaceProps) {
         </div>
         {row.status === "pending" && Date.parse(row.expires_at) > Date.now() && <div className="flex flex-wrap gap-2">
           {tab === "payer" && <Button className="h-11 rounded-xl" onClick={() => setPay(row)}>Pay request</Button>}
-          <Button variant="destructive" className="h-11 rounded-xl" disabled={busy} onClick={() => respond(row.id, tab === "payer" ? "decline" : "cancel")}>{tab === "payer" ? "Decline" : "Cancel request"}</Button>
+          <Button variant="destructive" className="h-11 rounded-xl" disabled={busy} onClick={() => setPendingAction({ id: row.id, action: tab === "payer" ? "decline" : "cancel" })}>{tab === "payer" ? "Decline" : "Cancel request"}</Button>
         </div>}
       </li>)}{!requests.data.length && <li className="py-3 text-muted-foreground">No {tab === "payer" ? "incoming" : "outgoing"} requests.</li>}</ul>}
+    <ConfirmDrawer
+      open={Boolean(pendingAction)}
+      onOpenChange={(open) => { if (!open) setPendingAction(null); }}
+      title={pendingAction?.action === "decline" ? "Decline request?" : "Cancel request?"}
+      description={pendingAction?.action === "decline" ? "This will decline the incoming payment request." : "This will cancel your outgoing payment request."}
+      confirmLabel={pendingAction?.action === "decline" ? "Decline" : "Cancel request"}
+      destructive
+      busy={busy}
+      onConfirm={confirmRespond}
+    />
   </div>;
 }
 
@@ -258,13 +287,35 @@ function Mandates({ accounts, review }: WorkspaceProps) {
       <AccountSelect accounts={accounts} label="Pay from" />
       <label className="flex flex-col gap-1.5 text-sm font-medium">Recipient username<input name="recipient" required minLength={3} className={fieldClassName} /></label>
       <AmountField />
-      <label className="flex flex-col gap-1.5 text-sm font-medium">Frequency<select aria-label="Frequency" name="frequency" className={fieldClassName}><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="one_time">One time</option></select></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Frequency<MobileSelect
+        ariaLabel="Frequency"
+        name="frequency"
+        defaultValue="monthly"
+        options={[
+          { value: "daily", label: "Daily" },
+          { value: "weekly", label: "Weekly" },
+          { value: "monthly", label: "Monthly" },
+          { value: "one_time", label: "One time" },
+        ]}
+      /></label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">First cycle (optional)<input name="start" type="datetime-local" className={fieldClassName} /></label>
     </ActionForm>}
-    <label className="flex flex-col gap-1.5 text-sm font-medium">Status<select aria-label="Mandate status" value={filter} onChange={e => setFilter(e.target.value)} className={fieldClassName}>
-      <option value="">All mandates</option><option>active</option><option>paused</option><option>revoked</option><option>completed</option>
-    </select></label>
-    {!mandates.data ? <LoadState error={mandates.error} reload={mandates.reload} /> :
+    <label className="flex flex-col gap-1.5 text-sm font-medium">Status<MobileSelect
+      ariaLabel="Mandate status"
+      value={filter}
+      onValueChange={setFilter}
+      placeholder="All mandates"
+      options={[
+        { value: "", label: "All mandates" },
+        { value: "active", label: "Active" },
+        { value: "paused", label: "Paused" },
+        { value: "revoked", label: "Revoked" },
+        { value: "completed", label: "Completed" },
+      ]}
+    /></label>
+    {!mandates.data ? <LoadState error={mandates.error} reload={mandates.reload} /> : mandates.data.length === 0 ? (
+      <EmptyStateCard icon={Flame} title="No autopay mandates" description="Create a recurring mandate to automate scheduled payments." />
+    ) : (
       <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">{mandates.data.map(row => <li key={row.id} className="flex flex-col gap-2 py-3">
         <div className="flex items-start justify-between gap-2">
           <div><strong>@{row.payee_label}</strong><p className="text-xs capitalize text-muted-foreground">{row.frequency.replace("_", " ")} · {row.status}</p>
@@ -282,7 +333,8 @@ function Mandates({ accounts, review }: WorkspaceProps) {
           <Button variant="outline" className="h-11 rounded-xl" disabled={busy} onClick={() => manage(row.id, row.status === "active" ? "pause" : "resume")}>{row.status === "active" ? "Pause" : "Resume"}</Button>
           <Button variant="destructive" className="h-11 rounded-xl" disabled={busy} onClick={() => setPendingConfirm({ kind: "revoke", id: row.id })}>Revoke</Button>
         </div>}
-      </li>)}{!mandates.data.length && <li className="py-3 text-muted-foreground">No mandates found.</li>}</ul>}
+      </li>)}</ul>
+    )}
     <ConfirmDrawer
       open={Boolean(pendingConfirm)}
       onOpenChange={open => { if (!open) setPendingConfirm(null); }}

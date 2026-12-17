@@ -50,9 +50,17 @@ async function transport(path: string, init: RequestInit) {
   const options: RequestInit = { ...init, credentials: !native && path.startsWith("/auth/") ? "include" : "omit" };
   const signal = AbortSignal.timeout?.(20000);
   try {
-    return await (native ? tauriFetch : window.fetch)(url, { ...options, signal });
+    if (native) {
+      try {
+        return await tauriFetch(url, { ...options, signal });
+      } catch (tauriErr) {
+        console.warn("[Kama API] tauriFetch failed, trying window.fetch:", url, tauriErr);
+        return await window.fetch(url, { ...options, signal });
+      }
+    }
+    return await window.fetch(url, { ...options, signal });
   } catch (err) {
-    console.error("Kama transport error:", url, err);
+    console.error("[Kama API] request failed:", url, err);
     const detail = err instanceof Error ? err.message : String(err);
     throw new ApiError(0, `Kama could not reach the server (${url}): ${detail}`);
   }

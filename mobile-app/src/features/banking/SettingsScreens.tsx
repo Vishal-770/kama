@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { ShieldAlert, Users } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDrawer } from "@/components/mobile/ConfirmDrawer";
+import { EmptyStateCard } from "@/components/mobile/EmptyStateCard";
+import { MobileSelect } from "@/components/mobile/MobileSelect";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/api";
@@ -173,6 +176,8 @@ export function Beneficiaries({ back }: { back: () => void }) {
             </label>
             {!results ? (
               <LoadState error={list.error} reload={list.reload} />
+            ) : results.length === 0 ? (
+              <EmptyStateCard icon={Users} title="No saved recipients" description="Add a Kama username above for instant 1-tap transfers." />
             ) : (
               <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">
                 {results.map(row => (
@@ -188,7 +193,6 @@ export function Beneficiaries({ back }: { back: () => void }) {
                     </Button>
                   </li>
                 ))}
-                {results.length === 0 && <li className="py-3 text-muted-foreground">No saved recipients found.</li>}
               </ul>
             )}
           </div>
@@ -286,59 +290,65 @@ export function Disputes({ back, entry, detail }: { back: () => void; entry?: Tr
         <h2 className="text-lg font-semibold">Dispute history</h2>
         {!disputes.data ? (
           <LoadState error={disputes.error} reload={disputes.reload} />
-        ) : (
-          <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">
-            {disputes.data.map(row => (
-              <li key={row.id} className="flex flex-col gap-2 py-3">
-                <div>
-                  <strong>{row.reason}</strong>
-                  <p className="text-xs capitalize text-muted-foreground">
-                    {formatPaise(row.amount)} · {row.status}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{dateTime(row.created_at)}</p>
-                  {row.resolution_note && <p className="mt-1 text-xs">{row.resolution_note}</p>}
-                  {row.resolved_at && <p className="text-xs text-muted-foreground">Resolved {dateTime(row.resolved_at)}</p>}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" className="h-11 rounded-xl" onClick={() => detail(row.entry_id)}>
-                    View original debit
-                  </Button>
-                  {row.refund_entry_id && (
-                    <Button variant="outline" className="h-11 rounded-xl" onClick={() => detail(row.refund_entry_id!)}>
-                      View refund
-                    </Button>
-                  )}
-                </div>
-                {controls && row.status === "open" && (
-                  <ActionForm
-                    label="Confirm sandbox resolution"
-                    submit={form => {
-                      setPendingConfirm({
-                        kind: "resolve",
-                        id: row.id,
-                        resolution: textField(form, "resolution"),
-                        note: textField(form, "note") || null,
-                      });
-                    }}
-                  >
-                    <label className="flex flex-col gap-1.5 text-sm font-medium">
-                      Sandbox resolution
-                      <select aria-label="Sandbox resolution" name="resolution" className={fieldClassName}>
-                        <option value="refund">Simulate refund</option>
-                        <option value="reject">Simulate rejection</option>
-                      </select>
-                    </label>
-                    <label className="flex flex-col gap-1.5 text-sm font-medium">
-                      Resolution note
-                      <input name="note" maxLength={255} className={fieldClassName} />
-                    </label>
-                  </ActionForm>
-                )}
-              </li>
-            ))}
-            {!disputes.data.length && <li className="py-3 text-muted-foreground">No disputes yet.</li>}
-          </ul>
-        )}
+        ) : disputes.data.length === 0 ? (
+              <EmptyStateCard icon={ShieldAlert} title="No disputes filed" description="Select a transaction from Activity to raise a dispute if needed." />
+            ) : (
+              <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">
+                {disputes.data.map(row => (
+                  <li key={row.id} className="flex flex-col gap-2 py-3">
+                    <div>
+                      <strong>{row.reason}</strong>
+                      <p className="text-xs capitalize text-muted-foreground">
+                        {formatPaise(row.amount)} · {row.status}
+                      </p>
+                      <p className="text-xs text-muted-foreground">{dateTime(row.created_at)}</p>
+                      {row.resolution_note && <p className="mt-1 text-xs">{row.resolution_note}</p>}
+                      {row.resolved_at && <p className="text-xs text-muted-foreground">Resolved {dateTime(row.resolved_at)}</p>}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="outline" className="h-11 rounded-xl" onClick={() => detail(row.entry_id)}>
+                        View original debit
+                      </Button>
+                      {row.refund_entry_id && (
+                        <Button variant="outline" className="h-11 rounded-xl" onClick={() => detail(row.refund_entry_id!)}>
+                          View refund
+                        </Button>
+                      )}
+                    </div>
+                    {controls && row.status === "open" && (
+                      <ActionForm
+                        label="Confirm sandbox resolution"
+                        submit={form => {
+                          setPendingConfirm({
+                            kind: "resolve",
+                            id: row.id,
+                            resolution: textField(form, "resolution"),
+                            note: textField(form, "note") || null,
+                          });
+                        }}
+                      >
+                        <label className="flex flex-col gap-1.5 text-sm font-medium">
+                          Sandbox resolution
+                          <MobileSelect
+                            ariaLabel="Sandbox resolution"
+                            name="resolution"
+                            defaultValue="refund"
+                            options={[
+                              { value: "refund", label: "Simulate refund" },
+                              { value: "reject", label: "Simulate rejection" },
+                            ]}
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1.5 text-sm font-medium">
+                          Resolution note
+                          <input name="note" maxLength={255} className={fieldClassName} />
+                        </label>
+                      </ActionForm>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
         {!entry && (
           <Button aria-pressed={controls} variant="outline" className="h-11 rounded-xl" onClick={() => setControls(!controls)}>
             {controls ? "Hide sandbox controls" : "Show sandbox controls"}

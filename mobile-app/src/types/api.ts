@@ -41,6 +41,17 @@ export interface AccountInfo extends Balance {
   account_number: string;
   owner: string;
   nickname: string | null;
+  account_code?: string;
+  product_type?: string;
+  holder_type?: string;
+  kyc_level?: string;
+  bank_name?: string;
+  branch?: string;
+  ifsc?: string;
+  min_balance_rule?: number;
+  overdraft_limit?: number;
+  business_id?: string | null;
+  opened_on?: string | null;
   status: string;
   created_at: string;
   updated_at: string;

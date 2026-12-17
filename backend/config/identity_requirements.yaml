@@ -1,0 +1,17 @@
+# Identity requirements per account code (Section 55)
+# R = required, O = optional, N = not applicable
+allow_synthetic_prefix: true
+rules:
+  A: { person_id_doc: R, pan: O, gstin: N, udyam: N, entity_reg: N, mobile: R }
+  B: { person_id_doc: R, pan: O, gstin: N, udyam: N, entity_reg: N, mobile: O }
+  C: { person_id_doc: R, pan: R, gstin: O, udyam: O, entity_reg: O, mobile: R }
+  D: { person_id_doc: R, pan: O, gstin: N, udyam: N, entity_reg: R, mobile: O }
+  E: { person_id_doc: R, pan: O, gstin: N, udyam: N, entity_reg: R, mobile: O }
+  F: { person_id_doc: R, pan: O, gstin: N, udyam: N, entity_reg: N, mobile: O }
+  G: { person_id_doc: R, pan: O, gstin: N, udyam: N, entity_reg: N, mobile: O }
+  H: { person_id_doc: N, pan: N, gstin: N, udyam: N, entity_reg: N, consent_id: R }
+  W: { person_id_doc: R, pan: O, gstin: N, udyam: N, entity_reg: N, mobile: R }
+  S: { person_id_doc: O, pan: O, gstin: N, udyam: N, entity_reg: N, mobile: O }
+  L1: { person_id_doc: R, pan: R, gstin: N, udyam: N, entity_reg: N, mobile: O }
+  L2: { person_id_doc: R, pan: R, gstin: O, udyam: O, entity_reg: O, mobile: O }
+  L3: { person_id_doc: R, pan: O, gstin: O, udyam: O, entity_reg: O, mobile: O }

@@ -1,0 +1,74 @@
+# Composable behavior profiles (Section 4.2 & S2)
+profiles:
+  cash_heavy:
+    cash_share: 0.65
+    upi_share: 0.25
+    repeat_payer_rate: 0.4
+    failure_rate: 0.02
+    own_transfer_rate: 0.05
+  upi_heavy:
+    cash_share: 0.1
+    upi_share: 0.75
+    repeat_payer_rate: 0.55
+    failure_rate: 0.015
+    own_transfer_rate: 0.1
+  seasonal:
+    cash_share: 0.4
+    upi_share: 0.4
+    repeat_payer_rate: 0.5
+    failure_rate: 0.02
+    own_transfer_rate: 0.08
+  steady:
+    cash_share: 0.15
+    upi_share: 0.55
+    repeat_payer_rate: 0.85
+    failure_rate: 0.01
+    own_transfer_rate: 0.15
+  high_churn:
+    cash_share: 0.25
+    upi_share: 0.6
+    repeat_payer_rate: 0.2
+    failure_rate: 0.05
+    own_transfer_rate: 0.12
+  remittance_dependent:
+    cash_share: 0.3
+    upi_share: 0.5
+    repeat_payer_rate: 0.9
+    failure_rate: 0.01
+    own_transfer_rate: 0.1
+  benefit_dependent:
+    cash_share: 0.55
+    upi_share: 0.25
+    repeat_payer_rate: 0.8
+    failure_rate: 0.01
+    own_transfer_rate: 0.05
+  over_indebted:
+    cash_share: 0.2
+    upi_share: 0.5
+    repeat_payer_rate: 0.5
+    failure_rate: 0.12
+    own_transfer_rate: 0.1
+  saver:
+    cash_share: 0.1
+    upi_share: 0.5
+    repeat_payer_rate: 0.7
+    failure_rate: 0.005
+    own_transfer_rate: 0.25
+  thin_file:
+    cash_share: 0.7
+    upi_share: 0.2
+    repeat_payer_rate: 0.3
+    failure_rate: 0.02
+    own_transfer_rate: 0.0
+  late_payer:
+    cash_share: 0.25
+    upi_share: 0.5
+    repeat_payer_rate: 0.6
+    failure_rate: 0.1
+    own_transfer_rate: 0.05
+  new_to_credit:
+    cash_share: 0.2
+    upi_share: 0.6
+    repeat_payer_rate: 0.65
+    failure_rate: 0.02
+    own_transfer_rate: 0.1

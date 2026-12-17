@@ -22,6 +22,8 @@ from app.controllers.security_challenges import router as security_challenges_ro
 from app.controllers.statements import router as statements_router
 from app.controllers.upi import router as upi_router
 from app.controllers.users import router as users_router
+from app.controllers.v3_banking import router as v3_banking_router
+from app.controllers.v3_sim import router as v3_sim_router
 from app.core.security import settings
 from app.services.banking import Rejected
 
@@ -81,6 +83,8 @@ app.include_router(beneficiaries_router)
 app.include_router(users_router)
 app.include_router(income_router)
 app.include_router(assistant_router)
+app.include_router(v3_banking_router)
+app.include_router(v3_sim_router)
 
 
 @app.exception_handler(Rejected)

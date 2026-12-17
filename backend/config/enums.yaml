@@ -1,0 +1,194 @@
+# Controlled vocabularies (Section 38 & Section 59)
+account_code: [A, B, C, D, E, F, G, H, W, S, L1, L2, L3]
+holder_type: [single, joint, group, minor]
+account_status: [active, dormant, frozen, closed]
+kyc_level: [min, full, video]
+direction: [CR, DR]
+channel:
+  - UPI_P2M
+  - UPI_P2P
+  - UPI_COLLECT
+  - UPI_MANDATE
+  - UPI_LITE
+  - UPI_CIRCLE
+  - UPI_123PAY
+  - UPI_CREDIT_LINE
+  - IMPS
+  - NEFT
+  - RTGS
+  - CASH_DEP_BRANCH
+  - CASH_DEP_CDM
+  - CASH_DEP_AGENT
+  - ATM_WD
+  - BRANCH_WD
+  - DEBIT_POS
+  - DEBIT_ECOM
+  - CREDIT_POS
+  - CREDIT_ECOM
+  - CC_BILL_PAYMENT
+  - CARD_SETTLEMENT
+  - CARD_REFUND
+  - CHEQUE_IN
+  - CHEQUE_OUT
+  - CHEQUE_BOUNCE
+  - DEMAND_DRAFT
+  - NACH
+  - STANDING_INSTRUCTION
+  - SIP_RD
+  - WALLET_LOAD
+  - WALLET_TO_BANK
+  - WALLET_PAY
+  - WALLET_CASHBACK
+  - DBT
+  - MGNREGA
+  - PENSION
+  - COOP_PAYOUT
+  - SHG_DISBURSAL
+  - SHG_REPAY
+  - PLATFORM_PAYOUT
+  - INCENTIVE
+  - SWIFT_PAYPAL_WISE
+  - LOAN_DISBURSAL
+  - EMI_DEBIT
+  - INTEREST
+  - BANK_CHARGE
+  - BOUNCE_CHARGE
+  - TAX_TDS_GST
+  - INVEST_BUY
+  - INVEST_SELL
+  - INSURANCE_PREMIUM
+  - INSURANCE_CLAIM
+  - REVERSAL
+  - FAILED
+  - CHARGEBACK
+  - OWN_TRANSFER
+  - DUPLICATE
+  - OTHER
+channel_app: [app, qr, branch, atm, cdm, agent, ivr, system]
+status: [initiated, pending, success, failed, reversed, disputed]
+counterparty_type: [person, merchant, platform, govt, bank, coop, own]
+income_class: [I1, I2, I3, RS, N, F, O1, O2, O3, O4]
+not_income_subtype: [own, family_gift, refund, loan, reversal, investment, interest, insurance_claim]
+source_type:
+  - bank_ledger
+  - aa_feed
+  - statement_pdf
+  - platform_statement
+  - coop_ledger
+  - shg_ledger
+  - gateway_report
+  - customer_confirmation
+  - employer_letter
+  - self_declared
+  - gst_return
+  - income_tax_return
+  - udyam_certificate
+  - licence_record
+verifiability: [high, medium, low]
+income_pattern: [steady, seasonal, per_task, group, benefit_based, mixed]
+behavior_profile:
+  - cash_heavy
+  - upi_heavy
+  - seasonal
+  - steady
+  - high_churn
+  - remittance_dependent
+  - benefit_dependent
+  - over_indebted
+  - saver
+  - thin_file
+  - late_payer
+  - new_to_credit
+loan_type: [personal, vehicle, gold, microfinance, jlg, kcc, bnpl, informal]
+lender_type: [bank, nbfc, mfi, informal]
+dpd_bucket: ["0", "1_29", "30_59", "60_89", "90_plus"]
+fraud_pattern:
+  - circular_flow
+  - ring
+  - structuring
+  - pass_through
+  - new_sender_burst
+  - shared_device
+  - round_number_income
+  - spike_before_loan
+  - fabricated_platform_payouts
+  - fake_confirmations
+  - duplicate_entries
+  - account_takeover
+  - synthetic_identity
+  - cheque_kiting
+  - loan_stacking
+  - duplicate_identity
+  - gstin_pan_mismatch
+  - cancelled_gstin_trading
+  - business_registered_after_income
+  - shared_mobile_cluster
+  - name_mismatch_identity
+  - unverified_signatory_activity
+export_mode: [clean, aa_realistic]
+dataset_role: [train, holdout, demo]
+noise_type: [missing_narration, truncated_narration, timestamp_shift, delayed_posting, duplicate_row, wrong_channel_label]
+identity_doc_type: [aadhaar_type_id, pan, voter_id, driving_licence, passport, birth_certificate, other]
+identity_verification_status: [unverified, format_valid, simulated_verified, mismatch, rejected, expired, superseded]
+constitution: [individual, proprietorship, partnership, llp, private_limited, public_limited, huf, trust, society, cooperative_society, shg, other]
+registration_type: [gstin, udyam, cin, llpin, partnership, shop_licence, fssai, society, shg_code, other]
+gst_registration_type: [regular, composition, unregistered]
+gst_status: [active, suspended, cancelled]
+udyam_category: [micro, small, medium]
+business_role: [proprietor, partner, director, designated_partner, authorized_signatory, beneficial_owner, guardian_signatory]
+failure_reason_code:
+  - INSUFFICIENT_FUNDS
+  - LIMIT_EXCEEDED_TXN
+  - LIMIT_EXCEEDED_DAILY
+  - LIMIT_EXCEEDED_MONTHLY
+  - WRONG_PIN
+  - PIN_ATTEMPTS_EXCEEDED
+  - INVALID_CVV
+  - OTP_FAILED
+  - OTP_EXPIRED
+  - OTP_ATTEMPTS_EXCEEDED
+  - CARD_NOT_ACTIVATED
+  - CARD_EXPIRED
+  - CARD_FROZEN
+  - CARD_BLOCKED
+  - CARD_CLOSED
+  - CARD_CHANNEL_DISABLED
+  - MCC_BLOCKED
+  - MERCHANT_BLOCKED
+  - ACCOUNT_FROZEN
+  - ACCOUNT_DORMANT
+  - ACCOUNT_CLOSED
+  - KYC_LIMIT
+  - BENEFICIARY_INVALID
+  - BENEFICIARY_COOLING_OFF
+  - IFSC_INVALID
+  - VPA_NOT_FOUND
+  - VPA_BLOCKED
+  - QR_INVALID
+  - QR_EXPIRED
+  - MANDATE_REVOKED
+  - MANDATE_EXPIRED
+  - MANDATE_CAP_EXCEEDED
+  - DUPLICATE
+  - VELOCITY
+  - SUSPECTED_FRAUD
+  - TIMEOUT
+  - BANK_UNAVAILABLE
+  - OUTSIDE_HOURS
+  - HOLIDAY
+  - RETURNED_BY_BENEFICIARY_BANK
+  - CHEQUE_STALE
+  - CHEQUE_POST_DATED
+  - CHEQUE_SIGNATURE_MISMATCH
+  - CHEQUE_STOPPED
+  - ATM_OUT_OF_CASH
+  - DEVICE_NOT_TRUSTED
+  - SESSION_EXPIRED
+  - VALIDATION_ERROR
+  - IDENTITY_INCOMPLETE
+  - IDENTIFIER_FORMAT_INVALID
+  - IDENTIFIER_ALREADY_USED
+  - VERIFICATION_FAILED
+  - DOCUMENT_EXPIRED
+  - SIGNATORY_NOT_VERIFIED
+  - GSTIN_NOT_ACTIVE

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { CreditCard, Snowflake, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDrawer } from "@/components/mobile/ConfirmDrawer";
+import { EmptyStateCard } from "@/components/mobile/EmptyStateCard";
+import { MobileSelect } from "@/components/mobile/MobileSelect";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -132,11 +134,16 @@ export function CardsScreen({ activity }: { activity: (entry?: number) => void }
             </div>
             <div className="flex flex-col gap-1.5">
               <Label className="text-sm font-medium">Network</Label>
-              <select aria-label="Network" name="network" className={fieldClassName}>
-                <option>VISA</option>
-                <option value="MASTERCARD">Mastercard</option>
-                <option value="RUPAY">RuPay</option>
-              </select>
+              <MobileSelect
+                name="network"
+                ariaLabel="Network"
+                defaultValue="VISA"
+                options={[
+                  { value: "VISA", label: "VISA" },
+                  { value: "MASTERCARD", label: "Mastercard" },
+                  { value: "RUPAY", label: "RuPay" },
+                ]}
+              />
             </div>
           </ActionForm>
         ) : mode === "limits" && card ? (
@@ -184,10 +191,15 @@ export function CardsScreen({ activity }: { activity: (entry?: number) => void }
           </ActionForm>
         ) : (
           <div className="flex flex-col gap-4">
-            {cards.data.length === 0 && (
-              <p className="text-sm text-muted-foreground">You haven’t issued a virtual card.</p>
-            )}
-            {cards.data.map(item => (
+            {cards.data.length === 0 ? (
+              <EmptyStateCard
+                icon={CreditCard}
+                title="No virtual cards yet"
+                description="Issue a virtual VISA, Mastercard, or RuPay card with custom spend limits."
+                actionLabel="Issue virtual card"
+                onAction={() => setMode("issue")}
+              />
+            ) : cards.data.map(item => (
               <Card key={item.id} className="overflow-hidden border-border bg-card">
                 <CardContent className="flex flex-col gap-4 p-4">
                   <div
@@ -276,14 +288,16 @@ export function CardsScreen({ activity }: { activity: (entry?: number) => void }
                 </CardContent>
               </Card>
             ))}
-            <Button
-              variant={cards.data.length ? "outline" : "default"}
-              className="h-11 w-full rounded-xl active:scale-[0.98]"
-              onClick={() => setMode("issue")}
-              disabled={!active.length}
-            >
-              <Wallet className="size-4" /> Issue virtual card
-            </Button>
+            {cards.data.length > 0 && (
+              <Button
+                variant="outline"
+                className="h-11 w-full rounded-xl active:scale-[0.98]"
+                onClick={() => setMode("issue")}
+                disabled={!active.length}
+              >
+                <Wallet className="size-4" /> Issue virtual card
+              </Button>
+            )}
           </div>
         )}
       </div>

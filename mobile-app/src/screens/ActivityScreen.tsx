@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Bell, SlidersHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { MobileSelect } from "@/components/mobile/MobileSelect";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { apiRequest } from "@/lib/api";
@@ -133,7 +134,7 @@ export function ActivityScreen({ initialTab = "transactions", account, entry, ba
         <SheetHeader><SheetTitle>Filter transactions</SheetTitle></SheetHeader>
         <ActionForm label="Apply filters" submit={form => {
           const next: Record<string, string> = filters.type ? { type: filters.type } : {};
-          for (const key of ["category", "q", "from_date", "to_date", "account_id"]) {
+          for (const key of ["category", "channel", "status", "q", "from_date", "to_date", "account_id"]) {
             const val = textField(form, key);
             if (val) next[key] = val;
           }
@@ -150,12 +151,63 @@ export function ActivityScreen({ initialTab = "transactions", account, entry, ba
           setSheet(false);
         }}>
           <label className="flex flex-col gap-1.5 text-sm font-medium">Search<input name="q" type="search" defaultValue={filters.q} className={fieldClassName} /></label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium">Category<select aria-label="Category" name="category" defaultValue={filters.category ?? ""} className={fieldClassName}>
-            <option value="">All categories</option><option>deposit</option><option>withdrawal</option><option>transfer</option><option>legacy</option>
-          </select></label>
-          {!account && <label className="flex flex-col gap-1.5 text-sm font-medium">Account<select aria-label="Account" name="account_id" defaultValue={filters.account_id ?? ""} className={fieldClassName}>
-            <option value="">All accounts</option>{accountData.data?.map(a => <option value={a.id} key={a.id}>{a.nickname || "Kama INR"} · {a.account_number.slice(-4)}</option>)}
-          </select></label>}
+          <label className="flex flex-col gap-1.5 text-sm font-medium">Category<MobileSelect
+            ariaLabel="Category"
+            name="category"
+            defaultValue={filters.category ?? ""}
+            placeholder="All categories"
+            options={[
+              { value: "", label: "All categories" },
+              { value: "deposit", label: "Deposit" },
+              { value: "withdrawal", label: "Withdrawal" },
+              { value: "transfer", label: "Transfer" },
+              { value: "legacy", label: "Legacy" },
+            ]}
+          /></label>
+          {!account && <label className="flex flex-col gap-1.5 text-sm font-medium">Account<MobileSelect
+            ariaLabel="Account"
+            name="account_id"
+            defaultValue={filters.account_id ? String(filters.account_id) : ""}
+            placeholder="All accounts"
+            options={[
+              { value: "", label: "All accounts" },
+              ...(accountData.data ?? []).map(a => ({
+                value: String(a.id),
+                label: `${a.nickname || "Kama INR"} · ${a.account_number.slice(-4)}`,
+              })),
+            ]}
+          /></label>}
+          <label className="flex flex-col gap-1.5 text-sm font-medium">Channel<MobileSelect
+            ariaLabel="Channel"
+            name="channel"
+            defaultValue={filters.channel ?? ""}
+            placeholder="All channels"
+            options={[
+              { value: "", label: "All channels" },
+              { value: "UPI", label: "UPI" },
+              { value: "UPI_LITE", label: "UPI Lite" },
+              { value: "UPI_CIRCLE", label: "UPI Circle" },
+              { value: "IMPS", label: "IMPS" },
+              { value: "NEFT", label: "NEFT" },
+              { value: "RTGS", label: "RTGS" },
+              { value: "CASH_DEP_BRANCH", label: "Cash Branch" },
+              { value: "ATM_WD", label: "ATM Withdrawal" },
+              { value: "CARD", label: "Virtual Card" },
+            ]}
+          /></label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">Status<MobileSelect
+            ariaLabel="Status"
+            name="status"
+            defaultValue={filters.status ?? ""}
+            placeholder="All statuses"
+            options={[
+              { value: "", label: "All statuses" },
+              { value: "success", label: "Success" },
+              { value: "pending", label: "Pending" },
+              { value: "failed", label: "Failed" },
+              { value: "reversed", label: "Reversed" },
+            ]}
+          /></label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">From date<input type="date" name="from_date" defaultValue={filters.from_date} className={fieldClassName} /></label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">To date<input type="date" name="to_date" defaultValue={filters.to_date} className={fieldClassName} /></label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">Minimum amount (₹)<input name="min_amount" inputMode="decimal" defaultValue={filters.min_amount === undefined ? "" : (Number(filters.min_amount) / 100).toFixed(2)} className={fieldClassName} /></label>

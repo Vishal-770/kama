@@ -1,0 +1,33 @@
+# Government scheme registry (Section 10 & G1)
+# All eligibility rules are data only; verify against official scheme guidelines before public use.
+schemes:
+  - scheme_id: PM_KISAN_SIM
+    name: Farmer Income Support (Sandbox)
+    benefit_paise: 200000 # Rs 2,000 per instalment default, verify
+    schedule: quarterly
+    rules:
+      min_age: 18
+      occupations: [small_farmer, dairy_farmer]
+      allowed_account_codes: [A, B, E]
+      max_monthly_income_paise: 1500000
+      states: [ALL]
+  - scheme_id: MGNREGA_SIM
+    name: Rural Wage Guarantee (Sandbox)
+    benefit_paise: 30000 # Rs 300/day default, verify
+    schedule: muster_roll
+    rules:
+      min_age: 18
+      occupations: [mgnrega_worker, daily_wage_worker]
+      allowed_account_codes: [A, B]
+      max_monthly_income_paise: 1200000
+      states: [ALL]
+  - scheme_id: PENSION_SIM
+    name: Senior Citizen Social Pension (Sandbox)
+    benefit_paise: 100000 # Rs 1,000/month default, verify
+    schedule: monthly
+    rules:
+      min_age: 60
+      occupations: [elderly_pensioner]
+      allowed_account_codes: [A, B]
+      max_monthly_income_paise: 1000000
+      states: [ALL]

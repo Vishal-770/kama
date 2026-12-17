@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, BookmarkPlus, Search, Trash2 } from "lucide-react";
+import { ConfirmDrawer } from "@/components/mobile/ConfirmDrawer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -36,6 +37,7 @@ export function TransferScreen({ onBack, onSuccess }: TransferScreenProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
 
   const loadInitial = useCallback(async () => {
     setIsLoading(true);
@@ -139,16 +141,24 @@ export function TransferScreen({ onBack, onSuccess }: TransferScreenProps) {
     }
   }
 
-  async function handleDeleteBeneficiary(id: number) {
-    if (!window.confirm("Remove this saved recipient?")) return;
+  function handleDeleteBeneficiary(id: number) {
+    setPendingDeleteId(id);
+  }
+
+  async function confirmDeleteBeneficiary() {
+    if (pendingDeleteId === null) return;
     setError(null);
+    setIsBusy(true);
     try {
-      await apiRequest<void>(`/beneficiaries/${id}`, { method: "DELETE" });
-      setBeneficiaries((prev) => prev.filter((b) => b.id !== id));
+      await apiRequest<void>(`/beneficiaries/${pendingDeleteId}`, { method: "DELETE" });
+      setBeneficiaries((prev) => prev.filter((b) => b.id !== pendingDeleteId));
+      setPendingDeleteId(null);
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Could not remove beneficiary."
       );
+    } finally {
+      setIsBusy(false);
     }
   }
 
@@ -380,6 +390,16 @@ export function TransferScreen({ onBack, onSuccess }: TransferScreenProps) {
           </>
         )}
       </main>
+      <ConfirmDrawer
+        open={pendingDeleteId !== null}
+        onOpenChange={(open) => { if (!open) setPendingDeleteId(null); }}
+        title="Remove saved recipient?"
+        description="You can add this recipient again later."
+        confirmLabel="Remove"
+        destructive
+        busy={isBusy}
+        onConfirm={confirmDeleteBeneficiary}
+      />
     </div>
   );
 }

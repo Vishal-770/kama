@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertCircle, ArrowLeft } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { MobileSelect } from "@/components/mobile/MobileSelect";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -102,14 +103,17 @@ export function AccountSelect({ accounts, name = "account", label = "Account" }:
   return (
     <div className="flex flex-col gap-1.5">
       <Label className="text-sm font-medium text-foreground">{label}</Label>
-      <select required aria-label={label} name={name} defaultValue={accounts[0]?.id ?? ""} className={fieldClassName}>
-        {!accounts.length && <option value="">No active accounts</option>}
-        {accounts.map(a => (
-          <option key={a.id} value={a.id}>
-            {a.nickname || "Kama INR"} · {a.account_number.slice(-4)}
-          </option>
-        ))}
-      </select>
+      <MobileSelect
+        name={name}
+        ariaLabel={label}
+        defaultValue={accounts[0]?.id ? String(accounts[0].id) : ""}
+        placeholder="No active accounts"
+        disabled={!accounts.length}
+        options={accounts.map(a => ({
+          value: String(a.id),
+          label: `${a.nickname || "Kama INR"} · ${a.account_number.slice(-4)}`,
+        }))}
+      />
     </div>
   );
 }
@@ -169,7 +173,7 @@ export function ActionForm({ children, submit, label }: {
   const submitting = useRef(false);
   return (
     <form
-      className="flex min-w-0 flex-col gap-3.5"
+      className="flex min-w-0 flex-col gap-3.5 rounded-2xl border border-border bg-card p-4 shadow-xs"
       onSubmit={async event => {
         event.preventDefault();
         if (submitting.current) return;

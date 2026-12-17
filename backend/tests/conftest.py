@@ -21,6 +21,7 @@ from app.models import (
     LoginSession,
     PaymentMandate,
     PaymentRequest,
+    Person,
     TransactionPin,
     Transfer,
     UpiHandle,
@@ -128,6 +129,7 @@ async def clients(monkeypatch):
             await db.execute(delete(Entry).where(Entry.account_id.in_(ids)))
             await db.execute(delete(Transfer).where(Transfer.from_account_id.in_(ids)))
             await db.execute(delete(Account).where(Account.owner.in_(names)))
+            await db.execute(delete(Person).where(Person.user_id.in_(names)))
             await db.execute(delete(AuditLog).where(AuditLog.actor.in_(names)))
             await db.execute(
                 delete(IdempotencyKey).where(IdempotencyKey.actor.in_(names))

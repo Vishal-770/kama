@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-2.5-flash"
     gemini_timeout_seconds: float = Field(default=12.0, gt=0.0, le=60.0)
+    simulator_admin_key: str = "kama-sim-admin-key"
+    identifier_hash_salt: str = "kama-sandbox-salt"
 
 
 settings = Settings()

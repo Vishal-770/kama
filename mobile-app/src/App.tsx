@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, Banknote, ChartNoAxesCombined, CreditCard, HandCoins, History, Landmark, List, Receipt, ScanLine, Shield, Sparkles, Users, Wallet } from "lucide-react";
+import { toast } from "sonner";
+import { ArrowDownToLine, ArrowUpFromLine, Banknote, ChartNoAxesCombined, CreditCard, HandCoins, History, Landmark, Layers, List, Receipt, ScanLine, Shield, ShieldCheck, Sparkles, TrendingUp, Users, Wallet } from "lucide-react";
 import { MobileBottomNav, type MobileTabId } from "@/components/mobile/MobileBottomNav";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
@@ -22,8 +23,11 @@ const Upi = lazy(() => import("@/features/banking/UpiScreen").then(module => ({ 
 const Payments = lazy(() => import("@/features/banking/PaymentsScreen").then(module => ({ default: module.PaymentsScreen })));
 const IncomeGraph = lazy(() => import("@/features/income-graph/IncomeGraphScreen").then(module => ({ default: module.IncomeGraphScreen })));
 const AskKama = lazy(() => import("@/features/assistant/AskKamaScreen").then(module => ({ default: module.AskKamaScreen })));
+const SandboxV3 = lazy(() => import("@/features/banking/SandboxV3Screen").then(module => ({ default: module.SandboxV3Screen })));
+const WealthAndCredit = lazy(() => import("@/features/banking/WealthAndCreditScreen").then(module => ({ default: module.WealthAndCreditScreen })));
+const RailsAndGroups = lazy(() => import("@/features/banking/RailsAndGroupsScreen").then(module => ({ default: module.RailsAndGroupsScreen })));
 
-type Destination = MobileTabId | PaymentPage | "accounts" | "deposit" | "withdraw" | "send" | "services" | "beneficiaries" | "insights" | "income" | "assistant" | "disputes" | "pin";
+type Destination = MobileTabId | PaymentPage | "accounts" | "deposit" | "withdraw" | "send" | "services" | "beneficiaries" | "insights" | "income" | "assistant" | "disputes" | "pin" | "sandbox_v3" | "wealth" | "rails";
 interface Route {
   page: Destination;
   entry?: number;
@@ -48,19 +52,29 @@ const directory = [
   { page: "insights", label: "Insights", icon: ChartNoAxesCombined },
   { page: "assistant", label: "Ask Kama", icon: Sparkles },
   { page: "income", label: "Income Graph (In progress)", icon: ChartNoAxesCombined },
+  { page: "wealth", label: "Loans, FD/RD & Invest", icon: TrendingUp },
+  { page: "rails", label: "Cash, Cheques & SHG", icon: Layers },
+  { page: "sandbox_v3", label: "Identity, GST, AA & Family", icon: ShieldCheck },
   { page: "disputes", label: "Disputes", icon: Shield },
 ] as const;
 
 function AppContent() {
   const { user, isHydrating, sessionState, restoreSession } = useAuth();
   const [auth, setAuth] = useState<"login" | "register">();
+  useEffect(() => {
+    if (user || !sessionState) return;
+    if (sessionState === "expired") {
+      toast.error("Your session has expired. Sign in again to continue.", { id: "kama-session-state" });
+    } else {
+      toast.error("Kama could not restore your session. Check your connection.", {
+        id: "kama-session-state",
+        action: { label: "Retry", onClick: () => void restoreSession() },
+      });
+    }
+  }, [user, sessionState, restoreSession]);
+
   if (isHydrating) return <div className="m-auto p-6" role="status">Opening Kama…</div>;
   if (!user) return <div className="flex flex-1 flex-col">
-    {sessionState && <div className="m-4 mt-[max(1rem,env(safe-area-inset-top))] rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive" role="status">
-      {sessionState === "expired" ? "Your session has expired. Sign in again to continue." : <>
-        Kama could not restore your session. Check your connection. <Button variant="outline" onClick={restoreSession}>Retry</Button>
-      </>}
-    </div>}
     {auth ? <AuthScreen initialMode={auth} onBack={() => setAuth(undefined)} />
       : <OnboardingScreen onGetStarted={() => setAuth("register")} onSignIn={() => setAuth("login")} />}
   </div>;
@@ -162,6 +176,9 @@ function BankingApp() {
     case "insights": content = <Analytics back={back} />; break;
     case "assistant": content = <AskKama onBack={back} onOpenBankEntry={activity} />; break;
     case "income": content = <IncomeGraph onBack={back} />; break;
+    case "sandbox_v3": content = <SandboxV3 back={back} />; break;
+    case "wealth": content = <WealthAndCredit back={back} />; break;
+    case "rails": content = <RailsAndGroups back={back} />; break;
     case "disputes": content = <Disputes key={route.entry ?? "all"} back={back} entry={route.entry ? disputeEntry : undefined} detail={activity} />; break;
     case "services":
       content = <Screen title="Banking services" back={back}>
