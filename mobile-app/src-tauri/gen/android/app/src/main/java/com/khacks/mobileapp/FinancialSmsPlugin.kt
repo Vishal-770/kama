@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.pm.PackageManager
 import android.provider.Telephony
 import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import app.tauri.PermissionState
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -46,7 +47,7 @@ class FinancialSmsPlugin(private val activity: Activity) : Plugin(activity) {
 
         // Validated TRAI DLT sender codes for major Indian banks
         private val BANK_SENDERS = listOf(
-            BankSenderSpec("State Bank of India", listOf("SBIINB", "SBIPSG", "SBICRD", "SBIUPI", "ATMSBI", "CBSSBI")),
+            BankSenderSpec("State Bank of India", listOf("SBIINB", "SBIPSG", "SBICRD", "SBIUPI", "ATMSBI", "CBSSBI", "SBIATM", "SBIYNO")),
             BankSenderSpec("HDFC Bank", listOf("HDFCBK", "HDFCCC", "HDFCUP", "HDFCLN")),
             BankSenderSpec("ICICI Bank", listOf("ICICIB", "ICICIC", "ICICIU")),
             BankSenderSpec("Axis Bank", listOf("AXISBK", "AXISCC", "AXISBN")),
@@ -139,18 +140,28 @@ class FinancialSmsPlugin(private val activity: Activity) : Plugin(activity) {
         private val SENSITIVE_DIGITS_REGEX = Regex("""\b(\d{4,})(\d{4})\b""")
     }
 
+    private fun hasReadSmsPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(
+            activity,
+            Manifest.permission.READ_SMS
+        ) == PackageManager.PERMISSION_GRANTED ||
+            getPermissionState(ALIAS_READ_SMS) == PermissionState.GRANTED
+    }
+
     @Command
     fun checkSmsPermission(invoke: Invoke) {
-        val state = getPermissionState(ALIAS_READ_SMS)
         val result = JSObject()
-        result.put("status", mapPermissionState(state))
+        if (hasReadSmsPermission()) {
+            result.put("status", "granted")
+        } else {
+            result.put("status", mapPermissionState(getPermissionState(ALIAS_READ_SMS)))
+        }
         invoke.resolve(result)
     }
 
     @Command
     fun requestSmsPermission(invoke: Invoke) {
-        val current = getPermissionState(ALIAS_READ_SMS)
-        if (current == PermissionState.GRANTED) {
+        if (hasReadSmsPermission()) {
             val result = JSObject()
             result.put("status", "granted")
             invoke.resolve(result)
@@ -160,7 +171,13 @@ class FinancialSmsPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @PermissionCallback
-    private fun onReadSmsPermissionResult(invoke: Invoke) {
+    fun onReadSmsPermissionResult(invoke: Invoke) {
+        val result = JSObject()
+        if (hasReadSmsPermission()) {
+            result.put("status", "granted")
+            invoke.resolve(result)
+            return
+        }
         val state = getPermissionState(ALIAS_READ_SMS)
         val mapped = if (state == PermissionState.DENIED) {
             val canAskAgain = ActivityCompat.shouldShowRequestPermissionRationale(
@@ -171,14 +188,13 @@ class FinancialSmsPlugin(private val activity: Activity) : Plugin(activity) {
         } else {
             mapPermissionState(state)
         }
-        val result = JSObject()
         result.put("status", mapped)
         invoke.resolve(result)
     }
 
     @Command
     fun scanFinancialSms(invoke: Invoke) {
-        if (getPermissionState(ALIAS_READ_SMS) != PermissionState.GRANTED) {
+        if (!hasReadSmsPermission()) {
             invoke.reject("READ_SMS permission is required before scanning.")
             return
         }
@@ -195,8 +211,7 @@ class FinancialSmsPlugin(private val activity: Activity) : Plugin(activity) {
         val likePatterns = mutableListOf<String>()
         for (bank in BANK_SENDERS) {
             for (code in bank.codes) {
-                likePatterns.add("%-$code%")
-                likePatterns.add("$code%")
+                likePatterns.add("%$code%")
             }
         }
 
@@ -311,7 +326,7 @@ class FinancialSmsPlugin(private val activity: Activity) : Plugin(activity) {
         val upper = sender.uppercase(Locale.US)
         for (bank in BANK_SENDERS) {
             for (code in bank.codes) {
-                if (upper == code || upper.contains("-$code") || upper.startsWith(code)) {
+                if (upper.contains(code)) {
                     return bank.bankName
                 }
             }
