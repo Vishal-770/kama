@@ -8,7 +8,6 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Account, Transfer
 from app.models.income import (
     ADJUSTMENT_PURPOSES,
     BUSINESS_COST_PURPOSES,
@@ -140,12 +139,18 @@ def _purpose_label(purpose: str) -> str:
 
 
 async def _load_period_context(
-    db: AsyncSession, owner: str, month: str | None
+    db: AsyncSession,
+    owner: str,
+    month: str | None,
+    *,
+    sync_simulator: bool = False,
+    intermediary_edges: list[IntermediaryEdge] | None = None,
 ):
     month_str, start_utc, end_inclusive_utc, next_utc = resolve_ist_month_bounds(
         month
     )
-    await sync_simulator_entries(db, owner)
+    if sync_simulator:
+        await sync_simulator_entries(db, owner)
 
     lookback_utc = start_utc - CIRCULAR_FLOW_WINDOW
     recent_txs = (
@@ -201,56 +206,9 @@ async def _load_period_context(
         ).all()
         obs_counts = {cid: int(cnt) for cid, cnt in count_rows}
 
-    # Load simulator transfer edges as authorized intermediary fixtures if present.
-    intermediary_edges: list[IntermediaryEdge] = []
-    owner_acc_ids = (
-        await db.scalars(
-            select(Account.id).where(Account.owner == owner, Account.currency == "INR")
-        )
-    ).all()
-    if owner_acc_ids:
-        sim_transfers = (
-            await db.execute(
-                select(Transfer)
-                .where(
-                    Transfer.created_at >= lookback_utc,
-                    Transfer.created_at < next_utc,
-                    Transfer.from_account_id.notin_(owner_acc_ids),
-                    Transfer.to_account_id.notin_(owner_acc_ids),
-                )
-            )
-        ).scalars().all()
-        if sim_transfers:
-            acc_ids = {
-                aid
-                for tr in sim_transfers
-                for aid in (tr.from_account_id, tr.to_account_id)
-            }
-            acc_owners = dict(
-                (
-                    await db.execute(
-                        select(Account.id, Account.owner).where(Account.id.in_(acc_ids))
-                    )
-                ).all()
-            )
-            for tr in sim_transfers:
-                f_owner = acc_owners.get(tr.from_account_id)
-                t_owner = acc_owners.get(tr.to_account_id)
-                if f_owner and t_owner:
-                    intermediary_edges.append(
-                        IntermediaryEdge(
-                            edge_id=f"sim_tr:{tr.id}",
-                            from_party=f_owner,
-                            to_party=t_owner,
-                            amount=tr.amount,
-                            timestamp=tr.created_at,
-                            source="bank_simulator",
-                            masked_reference=mask_reference(
-                                str(tr.reference_number).upper()
-                            ),
-                            reason="Authorized simulator intermediary transfer",
-                        )
-                    )
+    # Only authorized owner records or explicitly injected test fixtures may supply
+    # intermediary edges; missing legs stay disconnected as incomplete_trail.
+    authorized_edges: list[IntermediaryEdge] = list(intermediary_edges or [])
 
     return (
         month_str,
@@ -261,7 +219,7 @@ async def _load_period_context(
         period_txs,
         tx_by_id,
         obs_counts,
-        intermediary_edges,
+        authorized_edges,
     )
 
 
@@ -627,14 +585,23 @@ def compute_income_graph_from_records(
 
 
 async def get_income_summary(
-    db: AsyncSession, owner: str, month: str | None
+    db: AsyncSession,
+    owner: str,
+    month: str | None,
+    *,
+    sync_simulator: bool = False,
 ) -> IncomeSummary:
-    graph = await get_income_graph(db, owner, month)
+    graph = await get_income_graph(db, owner, month, sync_simulator=sync_simulator)
     return graph.summary
 
 
 async def get_income_graph(
-    db: AsyncSession, owner: str, month: str | None
+    db: AsyncSession,
+    owner: str,
+    month: str | None,
+    *,
+    sync_simulator: bool = False,
+    intermediary_edges: list[IntermediaryEdge] | None = None,
 ) -> IncomeGraphResponse:
     (
         month_str,
@@ -645,8 +612,14 @@ async def get_income_graph(
         period_txs,
         tx_by_id,
         obs_counts,
-        intermediary_edges,
-    ) = await _load_period_context(db, owner, month)
+        loaded_edges,
+    ) = await _load_period_context(
+        db,
+        owner,
+        month,
+        sync_simulator=sync_simulator,
+        intermediary_edges=intermediary_edges,
+    )
     return compute_income_graph_from_records(
         month_str=month_str,
         start_utc=start_utc,
@@ -655,7 +628,7 @@ async def get_income_graph(
         period_txs=period_txs,
         tx_by_id=tx_by_id,
         obs_counts=obs_counts,
-        intermediary_edges=intermediary_edges,
+        intermediary_edges=loaded_edges,
     )
 
 

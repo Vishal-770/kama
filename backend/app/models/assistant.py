@@ -7,8 +7,10 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
+    UniqueConstraint,
     func,
     text,
 )
@@ -55,6 +57,9 @@ class AssistantConversation(Base):
     last_filter: Mapped[str | None] = mapped_column(String(64))
     last_transaction_id: Mapped[int | None] = mapped_column(BigInteger)
     last_transaction_kind: Mapped[str | None] = mapped_column(String(24))
+    state_version: Mapped[int] = mapped_column(Integer, server_default="1")
+    clear_generation: Mapped[int] = mapped_column(Integer, server_default="0")
+    state_json: Mapped[dict | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -111,6 +116,48 @@ class AssistantMessage(Base):
         JSONB, server_default=text("'[]'::jsonb")
     )
     memory_suggestion_json: Mapped[dict | None] = mapped_column(JSONB)
+    structured_payload_version: Mapped[int | None] = mapped_column(Integer)
+    blocks_json: Mapped[list | None] = mapped_column(JSONB)
+    follow_ups_json: Mapped[list | None] = mapped_column(JSONB)
+    spoken_summary: Mapped[str | None] = mapped_column(Text)
+    coverage_json: Mapped[dict | None] = mapped_column(JSONB)
+    as_of: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    result_ref: Mapped[str | None] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class AssistantTurnReservation(Base):
+    """Short-lived turn reservation preventing duplicate/stale parallel writes without holding locks across LLM calls."""
+
+    __tablename__ = "assistant_turn_reservations"
+    __table_args__ = (
+        UniqueConstraint(
+            "owner",
+            "client_message_id",
+            name="uq_assistant_turn_res_owner_cid",
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'completed', 'failed')",
+            name="assistant_turn_res_status",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    owner: Mapped[str] = mapped_column(
+        String(255),
+        ForeignKey("users.username", ondelete="CASCADE"),
+        index=True,
+    )
+    client_message_id: Mapped[str] = mapped_column(String(128))
+    conversation_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("assistant_conversations.id", ondelete="CASCADE"),
+    )
+    clear_generation: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(24), server_default="pending")
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

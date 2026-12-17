@@ -27,9 +27,9 @@ HistoryLimit = Annotated[int, Query(ge=1, le=60)]
 async def post_assistant_chat(
     body: AssistantChatRequest, current: Current, db: DB
 ):
-    response = await handle_chat_turn(db, current.username, body)
-    await db.commit()
-    return response
+    return await handle_chat_turn(
+        db, current.username, body, session_id=current.id
+    )
 
 
 @router.get("/chat", response_model=AssistantHistoryResponse)

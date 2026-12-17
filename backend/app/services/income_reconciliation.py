@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Account, Entry, Transfer
@@ -46,6 +46,7 @@ class NormalizedObservation:
     source_classification: str | None
     hint_purpose: str | None
     hint_label: str | None
+    supersedes_source_record_id: str | None = None
     simulator_entry_id: int | None = None
     simulator_transfer_id: int | None = None
     account_id: int | None = None
@@ -251,6 +252,7 @@ def normalize_input_observation(item: ObservationInput) -> NormalizedObservation
         source_classification=_clean_opt(item.source_classification),
         hint_purpose=item.hint_purpose,
         hint_label=_clean_opt(item.hint_label),
+        supersedes_source_record_id=_clean_opt(item.supersedes_source_record_id),
     )
 
 
@@ -311,6 +313,89 @@ async def _find_refund_target(
     return None, "unresolved_refund"
 
 
+async def _apply_reference_upgrade(
+    db: AsyncSession,
+    owner: str,
+    existing_obs: TransactionObservation,
+    obs: NormalizedObservation,
+) -> tuple[str, int, bool]:
+    """Upgrade an unreferenced observation when a payment reference later arrives."""
+    existing_obs.source_record_id = obs.source_record_id
+    existing_obs.reference_type = obs.reference_type
+    existing_obs.reference_value = obs.reference_value
+    await db.flush()
+
+    prior_tx = await db.get(IncomeTransaction, existing_obs.canonical_transaction_id)
+    if prior_tx is None:
+        return "duplicate", existing_obs.canonical_transaction_id, False
+
+    ref_target: IncomeTransaction | None = None
+    if obs.reference_value:
+        ref_candidates = (
+            await db.scalars(
+                select(IncomeTransaction).where(
+                    IncomeTransaction.owner == owner,
+                    IncomeTransaction.reference_value == obs.reference_value,
+                    IncomeTransaction.id != prior_tx.id,
+                )
+            )
+        ).all()
+        compatible = [
+            tx
+            for tx in ref_candidates
+            if tx.direction == obs.direction
+            and tx.amount == obs.amount
+            and are_reference_types_compatible(tx.reference_type, obs.reference_type)
+        ]
+        if len(compatible) == 1 and len(compatible) == len(ref_candidates):
+            ref_target = compatible[0]
+        elif ref_candidates:
+            prior_tx.review_status = "needs_review"
+            prior_tx.review_reason = "conflicting_reference"
+            prior_tx.duplicate_group_id = f"ref_conflict:{obs.reference_value}"
+            await db.flush()
+            return "reconciled", prior_tx.id, True
+
+    if ref_target is not None:
+        existing_obs.canonical_transaction_id = ref_target.id
+        if prior_tx.is_user_corrected and not ref_target.is_user_corrected:
+            ref_target.purpose = prior_tx.purpose
+            ref_target.earning_source_label = prior_tx.earning_source_label
+            ref_target.is_user_corrected = True
+        await db.flush()
+
+        obs_sources = set(
+            (
+                await db.scalars(
+                    select(TransactionObservation.source_type).where(
+                        TransactionObservation.canonical_transaction_id == ref_target.id
+                    )
+                )
+            ).all()
+        )
+        ref_target.evidence_status = compute_evidence_status(obs_sources)
+        remaining_prior = await db.scalar(
+            select(func.count(TransactionObservation.id)).where(
+                TransactionObservation.canonical_transaction_id == prior_tx.id
+            )
+        )
+        if int(remaining_prior or 0) == 0:
+            await db.execute(
+                delete(IncomeTransaction).where(
+                    IncomeTransaction.id == prior_tx.id,
+                    IncomeTransaction.owner == owner,
+                )
+            )
+        await db.flush()
+        return "reconciled", ref_target.id, ref_target.review_status == "needs_review"
+
+    if not prior_tx.reference_value and obs.reference_value:
+        prior_tx.reference_value = obs.reference_value
+        prior_tx.reference_type = obs.reference_type
+    await db.flush()
+    return "reconciled", prior_tx.id, prior_tx.review_status == "needs_review"
+
+
 async def _reconcile_single_observation(
     db: AsyncSession,
     owner: str,
@@ -330,7 +415,23 @@ async def _reconcile_single_observation(
         )
     )
     if existing_obs is not None:
+        if existing_obs.reference_value is None and obs.reference_value is not None:
+            return await _apply_reference_upgrade(db, owner, existing_obs, obs)
         return "duplicate", existing_obs.canonical_transaction_id, False
+
+    if obs.supersedes_source_record_id and obs.reference_value:
+        prior_obs = await db.scalar(
+            select(TransactionObservation).where(
+                TransactionObservation.owner == owner,
+                TransactionObservation.source_type == obs.source_type,
+                TransactionObservation.source_record_id == obs.supersedes_source_record_id,
+                TransactionObservation.direction == obs.direction,
+                TransactionObservation.amount == obs.amount,
+                TransactionObservation.reference_value.is_(None),
+            )
+        )
+        if prior_obs is not None:
+            return await _apply_reference_upgrade(db, owner, prior_obs, obs)
 
     matched_tx: IncomeTransaction | None = None
     forced_review_reason: str | None = None

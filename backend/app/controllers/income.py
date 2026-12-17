@@ -76,11 +76,9 @@ async def income_summary(
     current: Current, db: DB, month: MonthParam = None
 ):
     try:
-        summary = await get_income_summary(db, current.username, month)
+        return await get_income_summary(db, current.username, month, sync_simulator=False)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    await db.commit()
-    return summary
 
 
 @router.get("/graph", response_model=IncomeGraphResponse)
@@ -88,11 +86,9 @@ async def income_graph(
     current: Current, db: DB, month: MonthParam = None
 ):
     try:
-        graph = await get_income_graph(db, current.username, month)
+        return await get_income_graph(db, current.username, month, sync_simulator=False)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    await db.commit()
-    return graph
 
 
 @router.get("/transactions/{transaction_id}", response_model=IncomeTransactionDetail)
