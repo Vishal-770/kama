@@ -1,7 +1,7 @@
 # Kama banking roadmap
 
 Kama is a simulated bank. The [authentication guide](auth.md) describes the
-existing API. Phase 1 is implemented. Phases 2 and 3 are planned. A table in the
+existing API. Phases 1 and 2 are implemented in the backend. Phase 3 is planned. A table in the
 database does not mean its banking endpoints are available yet.
 
 | Phase | What users can do when it ships | New tables |
@@ -24,6 +24,9 @@ auditing in Phase 1 even though additional authentication comes in Phase 3.
 | `accounts` | How much money is available now? | Each user can open one INR account. |
 | `transfers` | Who sent money to whom? | Connects the sending and receiving accounts with a positive amount. |
 | `entries` | Why did this balance change? | Each signed amount affects one account. Phase 1 links entries to the originating transfer. |
+| `beneficiaries` | Which recipients have I saved? | Private nickname and destination account link for one user. |
+| `notifications` | Which activity alerts have I read? | One alert per recipient and posted entry. |
+| `statements` | Which reports can I download? | Private PDF and CSV snapshots for one account and reporting period. |
 
 ## Shared decisions
 

@@ -8,7 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import settings
-from app.models import Account, AuditLog, Entry, IdempotencyKey, Transfer
+from app.models import Account, AuditLog, Entry, IdempotencyKey, Notification, Transfer
 from app.views.banking import MAX_INT, Cash, Payment, Transaction, TransferInfo
 
 
@@ -98,6 +98,10 @@ async def record(db, account, amount, category, transfer=None):
     )
     db.add(entry)
     await db.flush()
+    event = category
+    if transfer:
+        event = "transfer_received" if amount > 0 else "transfer_sent"
+    db.add(Notification(recipient=account.owner, entry_id=entry.id, event=event))
     return entry
 
 

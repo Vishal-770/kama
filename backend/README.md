@@ -174,3 +174,19 @@ for rollback testing.
 Run `make test` against a migrated development database. The
 [banking tests](tests/test_banking.py) create isolated users and clean up
 their records, including entries, transfers, sessions and audit events.
+
+## Everyday banking
+
+Run `make migrate` before starting the API. See the
+[Phase 2 client guide](../instrustion/phase-2-everyday-banking.md) for
+profiles, saved recipients, the dashboard, in-app alerts and statements.
+
+Avatar uploads use Pillow. PDF generation uses ReportLab. PostgreSQL stores
+private avatar and statement bytes. Statement generation accepts up to
+5,000 entries per report. No background worker or external file store is
+required. Alerts are recorded in the same transaction as their ledger entry.
+
+Run `make test` for the full suite. The [Phase 2 tests](tests/test_everyday.py)
+use real PostgreSQL, parse both export formats and verify ownership and retry
+behavior. Rolling back revision `3c866adcaf26` removes all Phase 2 records,
+including profile changes and stored files. Test rollback on disposable data.
