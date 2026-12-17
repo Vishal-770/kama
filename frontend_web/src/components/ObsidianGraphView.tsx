@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCcw, Search, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -37,6 +37,7 @@ function buildPositions(nodes: GraphNode[]): Record<string, SimNode> {
     ["person", "account", "business", "device", "loan", "shg"].includes(n.type),
   );
   const cps = nodes.filter((n) => n.type === "counterparty");
+  const hop2s = nodes.filter((n) => n.type === "hop2_counterparty");
   const txns = nodes.filter((n) => n.type === "transaction");
 
   core.forEach((n, i) => {
@@ -50,12 +51,17 @@ function buildPositions(nodes: GraphNode[]): Record<string, SimNode> {
 
   cps.forEach((n, i) => {
     const a = (2 * Math.PI * i) / Math.max(cps.length, 1) + 0.3;
-    map[n.id] = { ...n, x: Math.cos(a) * 290, y: Math.sin(a) * 290 };
+    map[n.id] = { ...n, x: Math.cos(a) * 265, y: Math.sin(a) * 265 };
+  });
+
+  hop2s.forEach((n, i) => {
+    const a = (2 * Math.PI * i) / Math.max(hop2s.length, 1) + 0.6;
+    map[n.id] = { ...n, x: Math.cos(a) * 355, y: Math.sin(a) * 355 };
   });
 
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
   txns.forEach((n, i) => {
-    const r = 370 + Math.sqrt(i + 1) * 19;
+    const r = 415 + Math.sqrt(i + 1) * 19;
     const a = i * goldenAngle;
     map[n.id] = { ...n, x: Math.cos(a) * r, y: Math.sin(a) * r };
   });
@@ -63,16 +69,19 @@ function buildPositions(nodes: GraphNode[]): Record<string, SimNode> {
   return map;
 }
 
-export function ObsidianGraphView({ graph }: { graph: GraphData }) {
+export function ObsidianGraphView({ graph, action }: { graph: GraphData; action?: ReactNode }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [search, setSearch] = useState("");
   const [showTxns, setShowTxns] = useState(true);
+  const [showHop2, setShowHop2] = useState(true);
   const [fraudOnly, setFraudOnly] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(graph.nodes[0]?.id ?? null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [canvasRevision, setCanvasRevision] = useState(0);
 
+  const hasSecondHop = graph.nodes.some((n) => n.type === "hop2_counterparty");
+  const fitZoom = useRef(0.72);
   const [cam, setCam] = useState({ x: 0, y: 0, zoom: 0.72 });
   const dragRef = useRef<{ mode: "pan" | "node"; nodeId?: string; lastX: number; lastY: number } | null>(
     null,
@@ -85,13 +94,20 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
     const redraw = () => setCanvasRevision((revision) => revision + 1);
     const themeObserver = new MutationObserver(redraw);
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    const sizeObserver = new ResizeObserver(redraw);
+    const sizeObserver = new ResizeObserver(([{ contentRect }]) => {
+      if (hasSecondHop) {
+        const previous = fitZoom.current;
+        fitZoom.current = Math.max(0.25, Math.min(1, contentRect.width / 860, contentRect.height / 790));
+        setCam((c) => (c.zoom === previous ? { ...c, zoom: fitZoom.current } : c));
+      }
+      redraw();
+    });
     sizeObserver.observe(canvas);
     return () => {
       themeObserver.disconnect();
       sizeObserver.disconnect();
     };
-  }, []);
+  }, [hasSecondHop]);
 
   const basePositions = useMemo(() => buildPositions(graph.nodes), [graph.nodes]);
 
@@ -99,6 +115,7 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
     const q = search.trim().toLowerCase();
     return graph.nodes.filter((n) => {
       if (!showTxns && n.type === "transaction") return false;
+      if (!showHop2 && n.type === "hop2_counterparty") return false;
       if (fraudOnly && n.risk !== "high" && n.type !== "person") return false;
       if (
         q &&
@@ -110,7 +127,7 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
       }
       return true;
     });
-  }, [graph.nodes, showTxns, fraudOnly, search]);
+  }, [graph.nodes, showTxns, showHop2, fraudOnly, search]);
 
   const visibleNodeSet = useMemo(() => new Set(visibleNodes.map((n) => n.id)), [visibleNodes]);
 
@@ -119,7 +136,7 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
     [graph.edges, visibleNodeSet],
   );
 
-  const focusId = hoveredId ?? selectedId;
+  const focusId = hoveredId ?? (selectedId && visibleNodeSet.has(selectedId) ? selectedId : null);
   const connectedIds = useMemo(() => {
     if (!focusId) return new Set<string>();
     const s = new Set<string>([focusId]);
@@ -148,6 +165,7 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
       loan: pal.chart3,
       shg: pal.chart1,
       counterparty: pal.chart4,
+      hop2_counterparty: pal.chart5,
       transaction: pal.mutedFg,
     };
 
@@ -189,14 +207,16 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
       ctx.lineTo(p2.x, p2.y);
       if (e.kind === "cycle") ctx.setLineDash([6, 4]);
       else ctx.setLineDash([]);
-      ctx.globalAlpha = active ? (e.is_fraud ? 0.9 : 0.45) : 0.1;
+      ctx.globalAlpha = active ? (e.is_fraud ? 0.9 : 0.45) : 0.32;
       ctx.strokeStyle = e.is_fraud ? pal.destructive : pal.mutedFg;
-      ctx.lineWidth = e.is_fraud ? 2 : 0.9;
+      ctx.lineWidth = (e.is_fraud ? 2 : 1) / Math.min(1, cam.zoom);
       ctx.stroke();
     }
     ctx.setLineDash([]);
 
     const q = search.trim().toLowerCase();
+    const family = getComputedStyle(canvas).fontFamily;
+    const labels: { x: number; y: number; halfWidth: number }[] = [];
     for (const n of visibleNodes) {
       const p = getCoord(n.id);
       const active = !focusId || connectedIds.has(n.id);
@@ -211,7 +231,7 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
               ? 4.2
               : 7.5;
 
-      ctx.globalAlpha = active ? 1 : 0.16;
+      ctx.globalAlpha = active || isSearchHit ? 1 : 0.65;
       ctx.beginPath();
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
       ctx.fillStyle = n.risk === "high" ? pal.destructive : (typeColor[n.type] ?? pal.mutedFg);
@@ -224,11 +244,29 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
       }
 
       if (n.type !== "transaction" || cam.zoom > 1.25 || n.id === hoveredId || isSelected) {
-        ctx.font = n.type === "person" ? "600 12px var(--font-sans)" : "500 10px var(--font-sans)";
+        const size = n.type === "person" ? 13 : 11;
+        ctx.font = `${n.type === "person" ? 600 : 500} ${size / Math.min(1, cam.zoom)}px ${family}`;
         ctx.fillStyle = pal.fg;
         ctx.textAlign = "center";
         const lbl = n.label.length > 24 ? `${n.label.slice(0, 22)}…` : n.label;
-        ctx.fillText(lbl, p.x, p.y + r + 12);
+        // Prefer the space below a node, then try above before hiding a crowded label.
+        const halfWidth = ctx.measureText(lbl).width / 2;
+        const limit = rect.width / (2 * cam.zoom) - halfWidth - 3;
+        const x = Math.min(limit, Math.max(-limit, p.x + cam.x)) - cam.x;
+        if (Math.abs(p.x - x) > halfWidth) continue;
+        const y = [p.y + r + 14 / cam.zoom, p.y - r - 6 / cam.zoom].find(
+          (candidate) =>
+            Math.abs((candidate + cam.y) * cam.zoom - 5) < rect.height / 2 - 8 &&
+            !labels.some(
+              (label) =>
+                Math.abs(label.y - candidate) * cam.zoom < 16 &&
+                Math.abs(label.x - x) < halfWidth + label.halfWidth + 4,
+            ),
+        );
+        if (y !== undefined) {
+          labels.push({ x, y, halfWidth });
+          ctx.fillText(lbl, x, y);
+        }
       }
     }
     ctx.restore();
@@ -266,25 +304,26 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
     return null;
   }
 
-  const selectedNode = graph.nodes.find((n) => n.id === selectedId) ?? graph.nodes[0];
-  const selectedEdges = graph.edges.filter(
+  const selectedNode = visibleNodes.find((n) => n.id === selectedId) ?? visibleNodes[0];
+  const selectedEdges = visibleEdges.filter(
     (e) => e.source === selectedNode?.id || e.target === selectedNode?.id,
   );
 
   return (
-    <section aria-labelledby="graph-heading" className="min-w-0 border-y">
+    <section aria-labelledby="graph-heading" className={action ? "min-w-0 border-y" : "min-w-0"}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b py-4">
         <div>
           <h2 id="graph-heading" className="admin-section-title">
-            Transaction network
+            {action ? "Transaction network" : "Network explorer"}
           </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             {visibleNodes.length} of {graph.nodes.length} nodes · {visibleEdges.length} connections
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <InputGroup className="w-44">
+        {action}
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
+          <InputGroup className="w-full sm:w-52">
             <InputGroupAddon>
               <Search aria-hidden="true" />
             </InputGroupAddon>
@@ -295,55 +334,74 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
               placeholder="Filter nodes"
             />
           </InputGroup>
-          <Toggle variant="outline" pressed={showTxns} onPressedChange={setShowTxns}>
-            Transactions
-          </Toggle>
-          <Toggle variant="outline" pressed={fraudOnly} onPressedChange={setFraudOnly}>
-            Fraud only
-          </Toggle>
-          <Button
-            size="icon"
-            variant="outline"
-            className="size-8"
-            aria-label="Zoom in"
-            onClick={() => setCam((c) => ({ ...c, zoom: Math.min(3, c.zoom * 1.25) }))}
-          >
-            <ZoomIn className="size-3.5" />
-          </Button>
-          <Button
-            size="icon"
-            variant="outline"
-            className="size-8"
-            aria-label="Zoom out"
-            onClick={() => setCam((c) => ({ ...c, zoom: Math.max(0.25, c.zoom * 0.8) }))}
-          >
-            <ZoomOut className="size-3.5" />
-          </Button>
-          <Button
-            size="icon"
-            variant="outline"
-            className="size-8"
-            aria-label="Reset network view"
-            onClick={() => {
-              setCam({ x: 0, y: 0, zoom: 0.72 });
-              setNodeOverrides({});
-            }}
-          >
-            <RotateCcw className="size-3.5" />
-          </Button>
-          <Button
-            size="icon"
-            variant="outline"
-            className="size-8"
-            aria-label="Resize network view"
-            onClick={() => setExpanded((e) => !e)}
-          >
-            {expanded ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
-          </Button>
+          <div className="grid w-full grid-cols-3 gap-1 rounded-full bg-muted p-1 sm:w-auto">
+            <Toggle
+              className="h-10 rounded-full px-1 text-xs aria-pressed:bg-foreground aria-pressed:text-background sm:px-3 sm:text-sm"
+              pressed={showTxns}
+              onPressedChange={setShowTxns}
+            >
+              Transactions
+            </Toggle>
+            <Toggle
+              className="h-10 rounded-full px-1 text-xs aria-pressed:bg-foreground aria-pressed:text-background sm:px-3 sm:text-sm"
+              pressed={showHop2}
+              onPressedChange={setShowHop2}
+            >
+              Second hop
+            </Toggle>
+            <Toggle
+              className="h-10 rounded-full px-1 text-xs aria-pressed:bg-foreground aria-pressed:text-background sm:px-3 sm:text-sm"
+              pressed={fraudOnly}
+              onPressedChange={setFraudOnly}
+            >
+              Fraud only
+            </Toggle>
+          </div>
+          <div className="flex gap-2 sm:ml-auto">
+            <Button
+              size="icon"
+              variant="outline"
+              className="size-10 rounded-full"
+              aria-label="Zoom in"
+              onClick={() => setCam((c) => ({ ...c, zoom: Math.min(3, c.zoom * 1.25) }))}
+            >
+              <ZoomIn className="size-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="outline"
+              className="size-10 rounded-full"
+              aria-label="Zoom out"
+              onClick={() => setCam((c) => ({ ...c, zoom: Math.max(0.25, c.zoom * 0.8) }))}
+            >
+              <ZoomOut className="size-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="outline"
+              className="size-10 rounded-full"
+              aria-label="Reset network view"
+              onClick={() => {
+                setCam({ x: 0, y: 0, zoom: fitZoom.current });
+                setNodeOverrides({});
+              }}
+            >
+              <RotateCcw className="size-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="outline"
+              className="size-10 rounded-full"
+              aria-label="Resize network view"
+              onClick={() => setExpanded((e) => !e)}
+            >
+              {expanded ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
+            </Button>
+          </div>
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(13rem,18rem)]">
+      <div className="grid min-w-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(13rem,18rem)]">
         <div className="relative">
           <canvas
             ref={canvasRef}
@@ -393,6 +451,12 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
               <span className="mr-1 inline-block size-2 bg-chart-4" />
               Account / Counterparty
             </span>
+            {hasSecondHop && (
+              <span>
+                <span className="mr-1 inline-block size-2 bg-chart-5" />
+                Second-hop destination
+              </span>
+            )}
             <span>
               <span className="mr-1 inline-block size-2 bg-chart-2" />
               Business
@@ -408,12 +472,14 @@ export function ObsidianGraphView({ graph }: { graph: GraphData }) {
           </div>
         </div>
 
-        <aside className="border-t border-border min-w-0 p-4 lg:border-t-0 lg:border-l">
+        <aside className="border-t border-border min-w-0 p-4 [overflow-wrap:anywhere] lg:border-t-0 lg:border-l">
           <h3 className="text-sm font-semibold">Node details</h3>
           {selectedNode && (
             <div className="mt-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs capitalize text-muted-foreground">{selectedNode.type}</span>
+                <span className="text-xs capitalize text-muted-foreground">
+                  {selectedNode.type === "hop2_counterparty" ? "Second-hop destination" : selectedNode.type}
+                </span>
                 {selectedNode.risk === "high" && (
                   <span className="text-xs font-medium text-destructive">High risk</span>
                 )}

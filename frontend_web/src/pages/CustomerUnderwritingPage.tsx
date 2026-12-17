@@ -893,7 +893,17 @@ export function CustomerUnderwritingPage() {
         </Table>
       </section>
 
-      <ObsidianGraphView graph={data.graph_data} />
+      <ObsidianGraphView
+        graph={data.graph_data}
+        action={
+          <Link
+            to={`/admin/customers/${personId}/level2${search}`}
+            className={buttonVariants({ className: "admin-request h-10 rounded-full px-4" })}
+          >
+            Explore two-hop network <ArrowRight className="size-4" />
+          </Link>
+        }
+      />
     </div>
   );
 }

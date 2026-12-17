@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { AdminDashboardPage } from "./pages/AdminDashboardPage";
 import { CustomerUnderwritingPage } from "./pages/CustomerUnderwritingPage";
 import { LandingPage } from "./pages/LandingPage";
+import { Level2GraphPage } from "./pages/Level2GraphPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MethodologyPage } from "./pages/MethodologyPage";
 import { Algo1Page } from "./pages/algos/Algo1Page";
@@ -38,6 +39,7 @@ export default function App() {
               <Route path="/dashboard" element={<AdminDashboardPage />} />
               <Route path="/admin/methodology" element={<MethodologyPage />} />
               <Route path="/admin/customers/:personId" element={<CustomerUnderwritingPage />} />
+              <Route path="/admin/customers/:personId/level2" element={<Level2GraphPage />} />
               <Route path="/admin/customers/:personId/algos/1" element={<Algo1Page />} />
               <Route path="/admin/customers/:personId/algos/2" element={<Algo2Page />} />
               <Route path="/admin/customers/:personId/algos/3" element={<Algo3Page />} />

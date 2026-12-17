@@ -1,7 +1,7 @@
 import type { AssessmentResponse } from "../../services/adminService";
 import { formatInr } from "../../services/adminService";
 
-export const fraudWeights = { 1: 25, 2: 28, 3: 15, 4: 18, 5: 14 } as const;
+export const fraudWeights = { 1: 22, 2: 26, 3: 22, 4: 17, 5: 13 } as const;
 export const fraudPenaltyCap = 45;
 export const scorecardBase = 52;
 export const scorecardCaps = { stability: 18, liquidity: 12, consumption: 10, network: 8 } as const;

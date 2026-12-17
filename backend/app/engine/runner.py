@@ -264,6 +264,17 @@ async def assess_person(
         for e in entries
     ]
 
+    vpa_to_acc = {r[1]: r[0] for r in vpa_map_rows}
+    hop1_vpas = {
+        e.counterparty_vpa
+        for e in entries
+        if e.counterparty_vpa and e.counterparty_vpa in vpa_to_acc and e.counterparty_vpa not in own_vpas
+    }
+    hop1_internal_acc_ids = {vpa_to_acc[v] for v in hop1_vpas}
+    hop2_entries = [
+        row for row in all_recent_entries if row["account_id"] in hop1_internal_acc_ids
+    ]
+
     layer1 = run_layer1_fraud(
         person_id=person_id,
         own_account_ids=acc_ids,
@@ -273,6 +284,7 @@ async def assess_person(
         devices=[{"id": d.id, "is_trusted": d.is_trusted} for d in devices],
         shared_device_person_count=shared_device_person_count,
         now=now,
+        hop2_entries=hop2_entries,
     )
 
     fraud_txn_ids = {s["txn_id"] for s in layer1["algo_1_flowscope"]["samples"]}
@@ -484,6 +496,31 @@ async def assess_person(
                 "kind": "txn_cp",
                 "is_fraud": is_txn_fraud,
             })
+
+    # Add Level-2 (2nd-hop) counterparty flows (Applicant -> Counterparty B -> Destination C)
+    hop2_agg: dict[tuple[str, str], int] = {}
+    for h2 in hop2_entries:
+        b_vpa = h2.get("owner_vpa")
+        c_vpa = h2.get("counterparty_vpa")
+        if b_vpa and c_vpa:
+            hop2_agg[(b_vpa, c_vpa)] = hop2_agg.get((b_vpa, c_vpa), 0) + abs(h2["amount"])
+
+    for (b_vpa, c_vpa), total_paise in hop2_agg.items():
+        b_nid = f"cp:{b_vpa}"
+        c_nid = root_id if c_vpa in own_vpas else f"cp2:{c_vpa}"
+        is_l2_fraud = (b_vpa in suspect_vpas) or (c_vpa in suspect_vpas)
+        _add_node(b_nid, b_vpa, "counterparty", "Level-1 Internal Kama Node", "high" if b_vpa in suspect_vpas else "normal")
+        if c_nid != root_id:
+            _add_node(c_nid, c_vpa, "hop2_counterparty", "Level-2 Destination (2-Hop)", "high" if is_l2_fraud else "normal")
+        edges.append({
+            "id": f"e2:{b_nid}:{c_nid}",
+            "source": b_nid,
+            "target": c_nid,
+            "label": f"2-Hop ₹{total_paise // 100:,}",
+            "amount_paise": total_paise,
+            "kind": "hop2_flow",
+            "is_fraud": is_l2_fraud,
+        })
 
     # Add cycle edges explicitly for ring visualization
     for idx, cyc in enumerate(layer1["algo_2_temporal_cycles"]["samples"]):

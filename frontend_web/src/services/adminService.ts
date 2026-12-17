@@ -158,6 +158,20 @@ export interface AssessmentResponse {
       score: number;
       suspect_neighbor_vpas: string[];
       neighbor_risk_ratio: number;
+      hop1_internal_vpas?: number;
+      hop2_txn_count?: number;
+      hop2_unique_targets?: number;
+      hop2_passthrough_count?: number;
+      shared_external_sinks?: string[];
+      ppr_risk?: number;
+      hop2_paths_sample?: {
+        hop1_vpa: string;
+        hop2_target: string;
+        hop1_amount_paise: number;
+        hop2_amount_paise: number;
+        retention_ratio: number;
+        delta_hours: number;
+      }[];
     };
     algo_4_mad_cash_stuffing: {
       name: string;
