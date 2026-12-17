@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, Banknote, ChartNoAxesCombined, CreditCard, HandCoins, History, Landmark, List, Receipt, ScanLine, Shield, Users, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Banknote, ChartNoAxesCombined, CreditCard, HandCoins, History, Landmark, List, Receipt, ScanLine, Shield, Sparkles, Users, Wallet } from "lucide-react";
 import { MobileBottomNav, type MobileTabId } from "@/components/mobile/MobileBottomNav";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
@@ -21,8 +21,9 @@ const Cards = lazy(() => import("@/features/banking/CardsScreen").then(module =>
 const Upi = lazy(() => import("@/features/banking/UpiScreen").then(module => ({ default: module.UpiScreen })));
 const Payments = lazy(() => import("@/features/banking/PaymentsScreen").then(module => ({ default: module.PaymentsScreen })));
 const IncomeGraph = lazy(() => import("@/features/income-graph/IncomeGraphScreen").then(module => ({ default: module.IncomeGraphScreen })));
+const AskKama = lazy(() => import("@/features/assistant/AskKamaScreen").then(module => ({ default: module.AskKamaScreen })));
 
-type Destination = MobileTabId | PaymentPage | "accounts" | "deposit" | "withdraw" | "send" | "services" | "beneficiaries" | "insights" | "income" | "disputes" | "pin";
+type Destination = MobileTabId | PaymentPage | "accounts" | "deposit" | "withdraw" | "send" | "services" | "beneficiaries" | "insights" | "income" | "assistant" | "disputes" | "pin";
 interface Route {
   page: Destination;
   entry?: number;
@@ -45,6 +46,7 @@ const directory = [
   { page: "beneficiaries", label: "Saved recipients", icon: Users },
   { page: "transfers", label: "Transfer history", icon: List },
   { page: "insights", label: "Insights", icon: ChartNoAxesCombined },
+  { page: "assistant", label: "Ask Kama", icon: Sparkles },
   { page: "income", label: "Income Graph (In progress)", icon: ChartNoAxesCombined },
   { page: "disputes", label: "Disputes", icon: Shield },
 ] as const;
@@ -158,6 +160,7 @@ function BankingApp() {
     case "pin": content = <PinSettings back={back} />; break;
     case "beneficiaries": content = <Beneficiaries back={back} />; break;
     case "insights": content = <Analytics back={back} />; break;
+    case "assistant": content = <AskKama onBack={back} onOpenBankEntry={activity} />; break;
     case "income": content = <IncomeGraph onBack={back} />; break;
     case "disputes": content = <Disputes key={route.entry ?? "all"} back={back} entry={route.entry ? disputeEntry : undefined} detail={activity} />; break;
     case "services":

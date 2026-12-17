@@ -4,6 +4,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.controllers.assistant import router as assistant_router
 from app.controllers.auth import router as auth_router
 from app.controllers.banking import router as banking_router
 from app.controllers.beneficiaries import router as beneficiaries_router
@@ -13,6 +14,7 @@ from app.controllers.dashboard import router as dashboard_router
 from app.controllers.disputes import router as disputes_router
 from app.controllers.external_transfers import router as external_transfers_router
 from app.controllers.health import router as health_router
+from app.controllers.income import router as income_router
 from app.controllers.mandates import router as mandates_router
 from app.controllers.notifications import router as notifications_router
 from app.controllers.payment_requests import router as payment_requests_router
@@ -77,6 +79,8 @@ app.include_router(notifications_router)
 app.include_router(dashboard_router)
 app.include_router(beneficiaries_router)
 app.include_router(users_router)
+app.include_router(income_router)
+app.include_router(assistant_router)
 
 
 @app.exception_handler(Rejected)

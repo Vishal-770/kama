@@ -35,7 +35,7 @@ async def dashboard(current: Current, db: DB):
     }
 
 
-async def totals(db, actor, period):
+async def entry_totals(db, actor, start, end):
     # The unique owner/INR constraint and the ban on self-transfers
     # mean a transfer can never be internal to an owner.
     rows = await db.execute(
@@ -48,7 +48,7 @@ async def totals(db, actor, period):
         .where(
             Account.owner == actor,
             Account.currency == "INR",
-            Entry.created_at.between(period.start, period.end),
+            Entry.created_at.between(start, end),
         )
         .group_by(Entry.category)
     )
@@ -56,6 +56,10 @@ async def totals(db, actor, period):
         (category, int(credit or 0), -int(debit or 0))
         for category, credit, debit in rows
     ]
+
+
+async def totals(db, actor, period):
+    return await entry_totals(db, actor, period.start, period.end)
 
 
 @router.get("/cashflow", response_model=Cashflow)

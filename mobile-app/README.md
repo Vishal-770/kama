@@ -63,3 +63,11 @@ The Kotlin parser (`GpayNotificationParser.kt`) checks `com.google.android.apps.
   - Enable Notification Access, keep Home open, and complete/receive a real Google Pay INR transfer to confirm it appears immediately.
   - Background Kama, complete another transfer, and reopen/relaunch Kama to confirm background capture and persistence across restarts.
   - Tap **Clear** to remove saved GPay activity, or revoke Notification Access in Android Settings to confirm capture stops.
+
+## Ask Kama & AayVoice (Android)
+
+From **Home**, tap **Ask Kama** to ask financial questions by typing or push-to-talk voice.
+
+- **Push-to-talk & TTS (`VoicePlugin.kt`)**: Requests `RECORD_AUDIO` on mic tap, prefers on-device `SpeechRecognizer` when supported (Android 12+), discloses when the system speech service may process audio remotely, places transcripts into the editable composer, and supports **Listen / Stop / Mute** via Android `TextToSpeech`.
+- **FinMemory**: Tap the preferences icon in **Ask Kama** (or confirm an inline suggestion) to edit or clear your saved occupation, financial goal, and preferred language separately from chat history.
+- **Source links**: Tapping a banking ledger source opens Activity transaction details; tapping an income record opens `TransactionDetailSheet`.

@@ -11,6 +11,7 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   ScanLine,
+  Sparkles,
   Wallet,
   RefreshCw,
   Send,
@@ -45,7 +46,7 @@ interface HomeScreenProps {
   onOpenTransfer: () => void;
   onOpenActivity: (initialTab?: "transactions" | "notifications") => void;
   onOpenProfile: () => void;
-  onService: (page: "scan" | "requests" | "deposit" | "withdraw" | "bills" | "bank" | "services" | "insights" | "mandates") => void;
+  onService: (page: "scan" | "requests" | "deposit" | "withdraw" | "bills" | "bank" | "services" | "insights" | "mandates" | "assistant") => void;
   onTransaction: (entry: number) => void;
 }
 
@@ -255,6 +256,14 @@ export function HomeScreen({
         </div>}
 
         <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            onClick={() => onService("assistant")}
+            className="h-11 gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground active:scale-[0.98]"
+          >
+            <Sparkles className="size-4" />
+            Ask Kama
+          </Button>
           <Button variant="ghost" onClick={() => onService("insights")}>View cash-flow insights</Button>
           {spending && <Button variant="ghost" onClick={() => setInsightsOpen(true)}>Spending summary</Button>}
         </div>

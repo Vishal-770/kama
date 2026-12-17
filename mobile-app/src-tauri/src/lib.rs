@@ -2,6 +2,7 @@ mod export_plugin;
 mod gpay_plugin;
 mod session_plugin;
 mod sms_plugin;
+mod voice_plugin;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
@@ -18,6 +19,7 @@ pub fn run() {
         .plugin(session_plugin::init())
         .plugin(export_plugin::init())
         .plugin(gpay_plugin::init())
+        .plugin(voice_plugin::init())
         .invoke_handler(tauri::generate_handler![
             greet,
             export_plugin::export_banking_file,
@@ -29,7 +31,16 @@ pub fn run() {
             gpay_plugin::get_gpay_access_status,
             gpay_plugin::open_gpay_notification_access_settings,
             gpay_plugin::list_gpay_transactions,
-            gpay_plugin::clear_gpay_transactions
+            gpay_plugin::clear_gpay_transactions,
+            voice_plugin::check_mic_permission,
+            voice_plugin::request_mic_permission,
+            voice_plugin::get_voice_capabilities,
+            voice_plugin::start_voice_listening,
+            voice_plugin::stop_voice_listening,
+            voice_plugin::cancel_voice_listening,
+            voice_plugin::speak_reply,
+            voice_plugin::stop_speaking,
+            voice_plugin::release_voice
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

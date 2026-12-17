@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = Field(min_length=32)
     web_origin: str = "http://localhost:8000"
     simulator_deposit_limit: int = Field(default=1_000_000, ge=0)
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-2.5-flash"
+    gemini_timeout_seconds: float = Field(default=12.0, gt=0.0, le=60.0)
 
 
 settings = Settings()

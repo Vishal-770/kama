@@ -190,3 +190,30 @@ Run `make test` for the full suite. The [Phase 2 tests](tests/test_everyday.py)
 use real PostgreSQL, parse both export formats and verify ownership and retry
 behavior. Rolling back revision `3c866adcaf26` removes all Phase 2 records,
 including profile changes and stored files. Test rollback on disposable data.
+
+## Income Graph & Ask Kama assistant
+
+Run `make migrate` before starting the API (`alembic upgrade head` applies
+revisions `8b41f7e2d901` and `a3c9e1d4b208`).
+
+- **Income Graph**: Models, views, and routes live in `app/models/income.py`,
+  `app/views/income.py`, and `app/controllers/income.py`, backed by reconciliation,
+  `Asia/Kolkata` monthly calculations, and circular-flow detection.
+- **Ask Kama & FinMemory**: Models, views, and routes live in `app/models/assistant.py`,
+  `app/views/assistant.py`, and `app/controllers/assistant.py`, backed by
+  `app/services/assistant_context.py`, `app/services/assistant_provider.py`, and
+  `app/services/assistant_service.py`.
+
+### Assistant environment variables
+
+- `GEMINI_API_KEY` *(optional, server-only)*: Enables Gemini phrasing (`gemini-2.5-flash` by default). When unset or if validation/timeout fails, Ask Kama returns a deterministic grounded answer.
+- `GEMINI_MODEL` *(optional)*: Overrides the Gemini model name (default `gemini-2.5-flash`).
+
+### Demo & test commands
+
+```powershell
+cd backend
+uv run --locked alembic upgrade head
+uv run --locked alembic check
+uv run --locked python -m pytest tests/test_assistant.py tests/test_income.py tests/test_income_unit.py -v
+```

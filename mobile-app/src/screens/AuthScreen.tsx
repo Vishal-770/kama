@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError } from "@/lib/api";
+import { ApiError, getApiBaseUrl, setApiBaseUrlOverride } from "@/lib/api";
 
 interface AuthScreenProps {
   onBack?: () => void;
@@ -27,6 +27,8 @@ export function AuthScreen({ onBack, initialMode = "login" }: AuthScreenProps) {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showServerUrl, setShowServerUrl] = useState(false);
+  const [serverUrl, setServerUrl] = useState(() => getApiBaseUrl());
 
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
@@ -279,6 +281,38 @@ export function AuthScreen({ onBack, initialMode = "login" }: AuthScreenProps) {
             </form>
           </TabsContent>
         </Tabs>
+
+        <div className="mt-4 border-t border-border pt-3">
+          <button
+            type="button"
+            onClick={() => setShowServerUrl((v) => !v)}
+            className="text-xs font-medium text-muted-foreground underline"
+          >
+            {showServerUrl ? "Hide Server URL" : `API: ${getApiBaseUrl()}`}
+          </button>
+          {showServerUrl && (
+            <div className="mt-2 flex gap-2">
+              <Input
+                value={serverUrl}
+                onChange={(e) => setServerUrl(e.target.value)}
+                placeholder="http://127.0.0.1:8000"
+                className="h-11 flex-1 rounded-xl bg-background text-xs"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setApiBaseUrlOverride(serverUrl);
+                  setServerUrl(getApiBaseUrl());
+                  setShowServerUrl(false);
+                }}
+                className="h-11 rounded-xl px-3 text-xs"
+              >
+                Save
+              </Button>
+            </div>
+          )}
+        </div>
       </main>
     </div>
   );

@@ -51,8 +51,10 @@ async function transport(path: string, init: RequestInit) {
   const signal = AbortSignal.timeout?.(20000);
   try {
     return await (native ? tauriFetch : window.fetch)(url, { ...options, signal });
-  } catch {
-    throw new ApiError(0, "Kama could not reach the server. Check your connection and try again.");
+  } catch (err) {
+    console.error("Kama transport error:", url, err);
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new ApiError(0, `Kama could not reach the server (${url}): ${detail}`);
   }
 }
 
