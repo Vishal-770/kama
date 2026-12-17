@@ -1,46 +1,96 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "source": "TRAI Header Information Portal",
   "institutions": [
     {
       "id": "sbi",
       "name": "State Bank of India",
-      "headers": ["SBIINB", "SBIPSG", "SBICRD", "SBIUPI", "ATMSBI", "CBSSBI", "SBIATM", "SBIYNO"]
+      "headers": ["SBI", "SBIINB", "SBIPSG", "SBICRD", "SBIUPI", "ATMSBI", "CBSSBI", "SBIATM", "SBIYNO", "SBINB", "SBIBNK", "SBIGRN"]
     },
     {
       "id": "hdfc",
       "name": "HDFC Bank",
-      "headers": ["HDFCBK", "HDFCCC", "HDFCUP", "HDFCLN"]
+      "headers": ["HDFC", "HDFCBK", "HDFCCC", "HDFCUP", "HDFCLN", "HDFCBA"]
     },
     {
       "id": "icici",
       "name": "ICICI Bank",
-      "headers": ["ICICIB", "ICICIC", "ICICIU"]
+      "headers": ["ICICI", "ICICIB", "ICICIC", "ICICIU", "ICICBK"]
     },
     {
       "id": "axis",
       "name": "Axis Bank",
-      "headers": ["AXISBK", "AXISCC", "AXISBN"]
+      "headers": ["AXIS", "AXISBK", "AXISCC", "AXISBN"]
     },
     {
       "id": "kotak",
       "name": "Kotak Mahindra Bank",
-      "headers": ["KOTAKB", "KOTAKC", "KOTAKM"]
+      "headers": ["KOTAK", "KOTAKB", "KOTAKC", "KOTAKM"]
     },
     {
       "id": "indian_bank",
       "name": "Indian Bank",
-      "headers": ["INDBNK", "INDNBK", "IDIBBK", "IBALRT"]
+      "headers": ["INDIAN", "INDBNK", "INDNBK", "IDIBBK", "IBALRT", "INDIBK"]
     },
     {
       "id": "canara",
       "name": "Canara Bank",
-      "headers": ["CANBNK", "CNRBKK", "CANARA"]
+      "headers": ["CANBNK", "CNRBKK", "CANARA", "CNRB"]
     },
     {
       "id": "federal",
       "name": "Federal Bank",
-      "headers": ["FEDBNK", "FEDRAL", "FEDUPI"]
+      "headers": ["FEDBNK", "FEDRAL", "FEDUPI", "FEDRLB"]
+    },
+    {
+      "id": "bob",
+      "name": "Bank of Baroda",
+      "headers": ["BARODA", "BOBTXN", "BOBSMS", "BOBUPI"]
+    },
+    {
+      "id": "pnb",
+      "name": "Punjab National Bank",
+      "headers": ["PNBSMS", "PNBBNK", "PNBUPI"]
+    },
+    {
+      "id": "union",
+      "name": "Union Bank of India",
+      "headers": ["UNIONB", "UBOI", "UBINBK"]
+    },
+    {
+      "id": "boi",
+      "name": "Bank of India",
+      "headers": ["BOIIND", "BOISMS"]
+    },
+    {
+      "id": "yes",
+      "name": "Yes Bank",
+      "headers": ["YESBNK", "YESUPI", "YESCRD"]
+    },
+    {
+      "id": "idfc",
+      "name": "IDFC FIRST Bank",
+      "headers": ["IDFCFB", "IDFCBK"]
+    },
+    {
+      "id": "indusind",
+      "name": "IndusInd Bank",
+      "headers": ["INDUSB", "INDUSL"]
+    },
+    {
+      "id": "idbi",
+      "name": "IDBI Bank",
+      "headers": ["IDBIBK", "IDBI"]
+    },
+    {
+      "id": "paytm",
+      "name": "Paytm Payments Bank",
+      "headers": ["PAYTMB", "PYTMBK", "PAYTM"]
+    },
+    {
+      "id": "airtel",
+      "name": "Airtel Payments Bank",
+      "headers": ["AIRBNK", "AIRTEL"]
     }
   ]
 }

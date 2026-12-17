@@ -52,7 +52,9 @@ export interface SmsDebugEntry {
 
 export interface ScanSmsResponse {
   registryVersion: string;
+  totalInboxChecked: number;
   totalMatchingMessages: number;
+  unmatchedCommercialHeaders: string[];
   parsedCount: number;
   unparsedCount: number;
   discardedCount: number;
@@ -288,7 +290,8 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
                     {result.totalMatchingMessages}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    Registry v{result.registryVersion}
+                    Inbox checked: {result.totalInboxChecked} · Registry v
+                    {result.registryVersion}
                   </p>
                 </CardContent>
               </Card>
@@ -342,6 +345,19 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
                   Last {days} days
                 </span>
               </div>
+
+              {result.unmatchedCommercialHeaders.length > 0 && (
+                <Card className="border-border bg-card">
+                  <CardContent className="space-y-1 p-3 text-xs">
+                    <p className="font-semibold">
+                      Unmatched Commercial Headers (body not read)
+                    </p>
+                    <p className="font-mono text-[11px] text-muted-foreground">
+                      {result.unmatchedCommercialHeaders.join(", ")}
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
 
               {result.transactions.length === 0 ? (
                 <Card className="border-border bg-card">

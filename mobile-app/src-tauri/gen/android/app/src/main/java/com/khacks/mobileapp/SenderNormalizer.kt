@@ -8,7 +8,7 @@ import java.util.Locale
  */
 object SenderNormalizer {
     private val PHONE_NUMBER_REGEX = Regex("""^\+?[0-9\s\-()]{7,}$""")
-    private val DLT_HEADER_REGEX = Regex("""^(?:[A-Z]{2}-)?([A-Z0-9]{4,11})(?:-[STPG])?$""")
+    private val DLT_HEADER_REGEX = Regex("""^(?:[A-Z0-9]{2}-)?([A-Z0-9]{3,12})(?:-[A-Z0-9]{1,2})?$""")
 
     fun normalize(rawAddress: String?): String? {
         val trimmed = rawAddress?.trim()?.uppercase(Locale.US) ?: return null

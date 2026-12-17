@@ -42,7 +42,7 @@ object FinancialSmsClassifier {
         RegexOption.IGNORE_CASE
     )
     private val DEBIT_REGEX = Regex(
-        """\b(debited|withdrawn|spent|paid|deducted|sent\s+to|dr\.?\b|debited\s+by)\b""",
+        """\b(debited|withdrawn|spent|paid|deducted|sent\s+to|sent\s+from|amt\s+sent|transferred\s+from|dr\.?\b|debited\s+by)\b""",
         RegexOption.IGNORE_CASE
     )
 

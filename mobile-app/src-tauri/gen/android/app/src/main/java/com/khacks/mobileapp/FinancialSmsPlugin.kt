@@ -89,9 +89,9 @@ class FinancialSmsPlugin(private val activity: Activity) : Plugin(activity) {
             endTimestamp - 90L * 24L * 60L * 60L * 1000L
         }
 
-        val approvedRecords: List<SmsRecord>
+        val stageOne: StageOneResult
         try {
-            approvedRecords = smsRepository.fetchApprovedFinancialSms(startTimestamp, endTimestamp)
+            stageOne = smsRepository.fetchApprovedFinancialSms(startTimestamp, endTimestamp)
         } catch (se: SecurityException) {
             invoke.reject("Permission denied while querying SMS inbox.")
             return
@@ -99,6 +99,7 @@ class FinancialSmsPlugin(private val activity: Activity) : Plugin(activity) {
             invoke.reject("Failed to scan SMS inbox: ${e.message ?: "unknown error"}")
             return
         }
+        val approvedRecords: List<SmsRecord> = stageOne.approvedRecords
 
         val transactions = JSArray()
         val debugMessages = JSArray()
@@ -184,9 +185,16 @@ class FinancialSmsPlugin(private val activity: Activity) : Plugin(activity) {
             }
         }
 
+        val unmatchedHeadersJson = JSArray()
+        for (h in stageOne.unmatchedCommercialHeaders) {
+            unmatchedHeadersJson.put(h)
+        }
+
         val response = JSObject()
         response.put("registryVersion", senderRegistry.version)
+        response.put("totalInboxChecked", stageOne.totalInboxChecked)
         response.put("totalMatchingMessages", approvedRecords.size)
+        response.put("unmatchedCommercialHeaders", unmatchedHeadersJson)
         response.put("parsedCount", parsedCount)
         response.put("unparsedCount", unparsedCount)
         response.put("discardedCount", discardedCount)

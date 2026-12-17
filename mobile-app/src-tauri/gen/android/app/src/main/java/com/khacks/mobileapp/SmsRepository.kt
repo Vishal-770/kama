@@ -5,6 +5,12 @@ import android.provider.Telephony
 import com.khacks.mobileapp.models.SmsMetadata
 import com.khacks.mobileapp.models.SmsRecord
 
+data class StageOneResult(
+    val totalInboxChecked: Int,
+    val approvedRecords: List<SmsRecord>,
+    val unmatchedCommercialHeaders: List<String>,
+)
+
 /**
  * Two-stage privacy-preserving Android SMS reader:
  * Stage 1 queries ONLY (_id, address, date) — never message bodies.
@@ -18,16 +24,30 @@ class SmsRepository(
         private const val BATCH_SIZE = 100
     }
 
-    fun fetchApprovedFinancialSms(startTimestamp: Long, endTimestamp: Long): List<SmsRecord> {
-        val approvedMetadata = queryApprovedMetadata(startTimestamp, endTimestamp)
-        if (approvedMetadata.isEmpty()) return emptyList()
-        return queryBodiesForApprovedIds(approvedMetadata)
+    fun fetchApprovedFinancialSms(startTimestamp: Long, endTimestamp: Long): StageOneResult {
+        val (totalChecked, approvedMetadata, unmatchedHeaders) = queryApprovedMetadata(
+            startTimestamp,
+            endTimestamp
+        )
+        if (approvedMetadata.isEmpty()) {
+            return StageOneResult(
+                totalInboxChecked = totalChecked,
+                approvedRecords = emptyList(),
+                unmatchedCommercialHeaders = unmatchedHeaders
+            )
+        }
+        val records = queryBodiesForApprovedIds(approvedMetadata)
+        return StageOneResult(
+            totalInboxChecked = totalChecked,
+            approvedRecords = records,
+            unmatchedCommercialHeaders = unmatchedHeaders
+        )
     }
 
     private fun queryApprovedMetadata(
         startTimestamp: Long,
         endTimestamp: Long,
-    ): List<SmsMetadata> {
+    ): Triple<Int, List<SmsMetadata>, List<String>> {
         val projection = arrayOf(
             Telephony.Sms._ID,
             Telephony.Sms.ADDRESS,
@@ -36,7 +56,9 @@ class SmsRepository(
         val selection = "${Telephony.Sms.DATE} >= ? AND ${Telephony.Sms.DATE} <= ?"
         val selectionArgs = arrayOf(startTimestamp.toString(), endTimestamp.toString())
 
+        var totalChecked = 0
         val approved = mutableListOf<SmsMetadata>()
+        val unmatchedHeaders = linkedSetOf<String>()
         val cursor = contentResolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
             projection,
@@ -51,14 +73,21 @@ class SmsRepository(
             val dateIdx = c.getColumnIndexOrThrow(Telephony.Sms.DATE)
 
             while (c.moveToNext()) {
-                val rawAddress = c.getString(addrIdx) ?: continue
+                totalChecked += 1
+                val rawAddress = c.getString(addrIdx)?.trim() ?: continue
                 val normalized = SenderNormalizer.normalize(rawAddress) ?: continue
-                val institution = registry.findInstitution(normalized) ?: continue
+                val institution = registry.findInstitution(normalized)
+                if (institution == null) {
+                    if (unmatchedHeaders.size < 25) {
+                        unmatchedHeaders.add(rawAddress)
+                    }
+                    continue
+                }
 
                 approved.add(
                     SmsMetadata(
                         id = c.getLong(idIdx),
-                        rawAddress = rawAddress.trim(),
+                        rawAddress = rawAddress,
                         normalizedHeader = normalized,
                         institution = institution,
                         receivedMillis = c.getLong(dateIdx)
@@ -66,7 +95,7 @@ class SmsRepository(
                 )
             }
         }
-        return approved
+        return Triple(totalChecked, approved, unmatchedHeaders.toList())
     }
 
     private fun queryBodiesForApprovedIds(approved: List<SmsMetadata>): List<SmsRecord> {

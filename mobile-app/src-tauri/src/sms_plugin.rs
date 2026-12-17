@@ -58,7 +58,9 @@ pub struct SmsDebugEntry {
 #[serde(rename_all = "camelCase")]
 pub struct ScanSmsResponse {
     pub registry_version: String,
+    pub total_inbox_checked: u32,
     pub total_matching_messages: u32,
+    pub unmatched_commercial_headers: Vec<String>,
     pub parsed_count: u32,
     pub unparsed_count: u32,
     pub discarded_count: u32,
