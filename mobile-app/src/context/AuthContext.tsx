@@ -41,6 +41,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshProfile = useCallback(async () => {
     const profile = await apiRequest<UserProfile>("/users/me");
+    const { setActiveSyncUser } = await import("@/features/income-graph/sync").catch(() => ({
+      setActiveSyncUser: () => {},
+    }));
+    setActiveSyncUser(profile.username);
     setUser(profile);
   }, []);
 
@@ -98,11 +102,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    const { setActiveSyncUser, cancelAllIncomeSync } = await import("@/features/income-graph/sync").catch(() => ({
+      setActiveSyncUser: () => {},
+      cancelAllIncomeSync: () => {},
+    }));
+    const { setGpayActiveAccount } = await import("@/features/gpay/api").catch(() => ({
+      setGpayActiveAccount: async () => {},
+    }));
+    cancelAllIncomeSync();
+    setActiveSyncUser(null);
+    await setGpayActiveAccount(null).catch(() => {});
     await endSession(false);
     setUser(null);
   }, []);
 
   const logoutAll = useCallback(async () => {
+    const { cancelAllIncomeSync } = await import("@/features/income-graph/sync").catch(() => ({
+      cancelAllIncomeSync: () => {},
+    }));
+    const { setGpayActiveAccount } = await import("@/features/gpay/api").catch(() => ({
+      setGpayActiveAccount: async () => {},
+    }));
+    cancelAllIncomeSync();
+    await setGpayActiveAccount(null).catch(() => {});
     await endSession(true);
     setUser(null);
   }, []);

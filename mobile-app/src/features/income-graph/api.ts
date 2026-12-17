@@ -12,9 +12,11 @@ export async function importIncomeObservations(params: {
   observations: ObservationInput[];
   clientBatchId?: string;
   includeSimulator?: boolean;
+  signal?: AbortSignal;
 }): Promise<IncomeImportResult> {
   return apiRequest<IncomeImportResult>("/income/import", {
     method: "POST",
+    signal: params.signal,
     body: {
       client_batch_id: params.clientBatchId ?? null,
       observations: params.observations,
@@ -23,9 +25,10 @@ export async function importIncomeObservations(params: {
   });
 }
 
-export async function syncSimulatorIncome(): Promise<IncomeImportResult> {
+export async function syncSimulatorIncome(signal?: AbortSignal): Promise<IncomeImportResult> {
   return apiRequest<IncomeImportResult>("/income/simulator/sync", {
     method: "POST",
+    signal,
   });
 }
 

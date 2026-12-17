@@ -1,11 +1,15 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
+  AudioWaveform,
   BookmarkCheck,
+  Database,
   Loader2,
   Mic,
   MicOff,
+  MoreVertical,
+  RotateCcw,
   Send,
   Settings2,
   Sparkles,
@@ -19,7 +23,14 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   correctIncomeTransaction,
   fetchIncomeTransactionDetail,
@@ -30,6 +41,9 @@ import type {
   IncomeTransactionDetail,
 } from "@/features/income-graph/types";
 import { formatPaise, formatShortDate } from "@/lib/money";
+import { AayVoiceSheet } from "./AayVoiceSheet";
+import { AssistantBlocks } from "./AssistantBlocks";
+import { ConnectedDataSheet } from "./ConnectedDataSheet";
 import { FinMemorySheet } from "./FinMemorySheet";
 import type { AssistantMessage, SourceLink } from "./types";
 import { useAskKama } from "./useAskKama";
@@ -37,19 +51,23 @@ import { useAskKama } from "./useAskKama";
 interface AskKamaScreenProps {
   onBack: () => void;
   onOpenBankEntry: (entryId: number) => void;
+  onOpenIncomeGraph?: () => void;
+  onOpenSmsImport?: () => void;
 }
 
 const QUICK_QUESTIONS = [
   "Where did my money go this month?",
   "How much did I earn this month?",
   "What was my cash flow this month?",
-  "Show my largest transactions",
-  "Why are items under review?",
+  "To claim a loan of 1 crore how much do I need to earn?",
+  "Show my latest five payments",
 ];
 
 export function AskKamaScreen({
   onBack,
   onOpenBankEntry,
+  onOpenIncomeGraph,
+  onOpenSmsImport,
 }: AskKamaScreenProps) {
   const {
     messages,
@@ -62,14 +80,23 @@ export function AskKamaScreen({
     setDraft,
     voiceCaps,
     listeningPhase,
+    voiceLevel,
     partialTranscript,
     voiceError,
     voiceNotice,
     speakingMessageId,
     isMuted,
+    voiceSheetOpen,
+    setVoiceSheetOpen,
+    lastAssistantMessage,
     dismissedSuggestions,
+    syncSnapshot,
+    gpayStatus,
+    legacyGpayCount,
+    refreshSyncStatus,
     reload,
     sendMessage,
+    retryFailedTurn,
     clearHistory,
     savePreferences,
     clearPreferences,
@@ -84,6 +111,10 @@ export function AskKamaScreen({
   } = useAskKama();
 
   const [prefsOpen, setPrefsOpen] = useState(false);
+  const [dataOpen, setDataOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+
   const [incomeDetailId, setIncomeDetailId] = useState<number | null>(null);
   const [incomeDetail, setIncomeDetail] =
     useState<IncomeTransactionDetail | null>(null);
@@ -92,6 +123,34 @@ export function AskKamaScreen({
     null
   );
   const [isSavingCorrection, setIsSavingCorrection] = useState(false);
+
+  const threadRef = useRef<HTMLElement | null>(null);
+  const nearBottomRef = useRef(true);
+  const prevMsgCountRef = useRef(0);
+
+  function handleThreadScroll() {
+    const el = threadRef.current;
+    if (!el) return;
+    const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+    nearBottomRef.current = dist < 120;
+    sessionStorage.setItem("kama_ask_scroll", String(el.scrollTop));
+  }
+
+  useEffect(() => {
+    const el = threadRef.current;
+    if (!el) return;
+    if (prevMsgCountRef.current === 0 && messages.length > 0) {
+      const saved = Number(sessionStorage.getItem("kama_ask_scroll") || "0");
+      if (saved > 0) {
+        el.scrollTop = saved;
+      } else {
+        el.scrollTop = el.scrollHeight;
+      }
+    } else if (messages.length > prevMsgCountRef.current && nearBottomRef.current) {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
+    prevMsgCountRef.current = messages.length;
+  }, [messages.length]);
 
   async function handleOpenSource(link: SourceLink) {
     if (link.kind === "bank_entry") {
@@ -116,6 +175,16 @@ export function AskKamaScreen({
     }
   }
 
+  function handleOpenSourceId(sourceId: string) {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const found = messages[i].source_links?.find((l) => l.id === sourceId);
+      if (found) {
+        void handleOpenSource(found);
+        return;
+      }
+    }
+  }
+
   async function handleSaveCorrection(
     txId: number,
     payload: CorrectionPayload
@@ -134,17 +203,26 @@ export function AskKamaScreen({
     void sendMessage();
   }
 
+  function handleTextareaKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      void sendMessage();
+    }
+  }
+
   const hasSavedPrefs = Boolean(
     preferences.occupation ||
       preferences.financial_goal ||
       preferences.preferred_language
   );
+  const syncAttentionCount =
+    syncSnapshot.pendingCount + syncSnapshot.failedCount + legacyGpayCount;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      {/* Header */}
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border bg-background/95 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-sm">
-        <div className="flex min-w-0 items-center gap-2">
+    <div className="flex h-dvh flex-col overflow-x-hidden bg-background text-foreground">
+      {/* Compact Header */}
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-1.5 border-b border-border bg-background/95 px-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 backdrop-blur-sm">
+        <div className="flex min-w-0 items-center gap-1.5">
           <Button
             type="button"
             variant="ghost"
@@ -160,26 +238,29 @@ export function AskKamaScreen({
               Ask Kama
             </h1>
             <p className="truncate text-[11px] text-muted-foreground">
-              Grounded answers · AayVoice
+              Personalized · AayVoice
             </p>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="relative flex shrink-0 items-center gap-0.5">
           <Button
             type="button"
             variant="ghost"
-            size="icon"
-            onClick={() => void toggleMute()}
-            aria-label={isMuted ? "Unmute spoken replies" : "Mute spoken replies"}
-            className="size-11 rounded-full"
+            size="sm"
+            onClick={() => setDataOpen(true)}
+            aria-label="Connected data sources"
+            className="h-11 gap-1.5 rounded-full px-2.5 text-xs"
           >
-            {isMuted ? (
-              <VolumeX className="size-4.5 text-muted-foreground" />
-            ) : (
-              <Volume2 className="size-4.5 text-primary" />
+            <Database className="size-4 text-primary" />
+            <span className="hidden xs:inline">Data</span>
+            {syncAttentionCount > 0 && (
+              <span className="inline-flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+                {syncAttentionCount}
+              </span>
             )}
           </Button>
+
           <Button
             type="button"
             variant="ghost"
@@ -193,23 +274,72 @@ export function AskKamaScreen({
               <span className="absolute top-2.5 right-2.5 size-2 rounded-full bg-primary" />
             )}
           </Button>
-          {messages.length > 0 && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => void clearHistory()}
-              aria-label="Clear chat history"
-              className="size-11 rounded-full text-destructive"
-            >
-              <Trash2 className="size-4.5" />
-            </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label="More options"
+            className="size-11 rounded-full"
+          >
+            <MoreVertical className="size-4.5" />
+          </Button>
+
+          {menuOpen && (
+            <div className="absolute top-12 right-0 z-30 w-52 rounded-2xl border border-border bg-popover p-1.5 text-popover-foreground shadow-md">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  void toggleMute();
+                }}
+                className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-medium active:bg-muted"
+              >
+                {isMuted ? (
+                  <VolumeX className="size-4" />
+                ) : (
+                  <Volume2 className="size-4 text-primary" />
+                )}
+                {isMuted ? "Unmute spoken replies" : "Mute spoken replies"}
+              </button>
+              {onOpenIncomeGraph && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenIncomeGraph();
+                  }}
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-medium active:bg-muted"
+                >
+                  <Sparkles className="size-4 text-primary" />
+                  Open Income Graph
+                </button>
+              )}
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setConfirmClearOpen(true);
+                  }}
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-medium text-destructive active:bg-destructive/10"
+                >
+                  <Trash2 className="size-4" />
+                  Clear chat history
+                </button>
+              )}
+            </div>
           )}
         </div>
       </header>
 
       {/* Main Message Thread */}
-      <main className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+      <main
+        ref={threadRef}
+        onScroll={handleThreadScroll}
+        className="flex-1 space-y-4 overflow-y-auto px-3.5 py-3.5"
+      >
         {hasSavedPrefs && (
           <button
             type="button"
@@ -253,9 +383,9 @@ export function AskKamaScreen({
         )}
 
         {isLoading && messages.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 py-10 text-xs text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            <span>Loading Ask Kama...</span>
+          <div className="flex items-center justify-center gap-2 py-12 text-xs text-muted-foreground">
+            <Loader2 className="size-4 animate-spin text-primary" />
+            <span>Loading Ask Kama…</span>
           </div>
         ) : messages.length === 0 ? (
           <Card className="border-border bg-card">
@@ -266,11 +396,12 @@ export function AskKamaScreen({
                 </div>
                 <div className="space-y-1">
                   <h2 className="text-sm font-semibold">
-                    Ask about your money in plain words
+                    Ask Kama about your money
                   </h2>
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    Every answer is grounded in your Kama ledger and income
-                    records, with tappable links back to each transaction.
+                    Ask by typing or voice about your spending, earnings, cash
+                    flow, commitments, or loan plans. Every figure traces back to
+                    your Kama records.
                   </p>
                 </div>
               </div>
@@ -291,16 +422,25 @@ export function AskKamaScreen({
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {messages.map((msg) => (
-              <MessageBubble
-                key={msg.id}
+              <MessageTurn
+                key={`${msg.id}:${msg.client_message_id ?? ""}`}
                 message={msg}
+                isSendingGlobal={isSending}
                 isSpeaking={speakingMessageId === msg.id}
                 isMuted={isMuted}
                 ttsReady={voiceCaps.ttsReady}
                 suggestionDismissed={dismissedSuggestions.has(msg.id)}
                 onOpenSource={(link) => void handleOpenSource(link)}
+                onOpenSourceId={handleOpenSourceId}
+                onOpenConnectedData={() => setDataOpen(true)}
+                onSendFollowUp={(text, chipId) =>
+                  void sendMessage(text, {
+                    actionContext: { source_message_id: msg.id, chip_id: chipId },
+                  })
+                }
+                onRetryFailed={() => void retryFailedTurn(msg)}
                 onPlayReply={() => void playReply(msg)}
                 onStopReply={() => void stopPlayback()}
                 onAcceptSuggestion={() => {
@@ -313,26 +453,17 @@ export function AskKamaScreen({
             ))}
 
             {isSending && (
-              <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-3.5 py-2.5 text-xs text-muted-foreground">
-                <Loader2 className="size-4 animate-spin text-primary" />
-                <span>Checking your Kama records...</span>
+              <div className="flex items-center gap-2 px-1 py-1.5 text-xs text-muted-foreground">
+                <Loader2 className="size-3.5 animate-spin text-primary" />
+                <span>Checking your authorized Kama records…</span>
               </div>
             )}
           </div>
         )}
       </main>
 
-      {/* Voice Status & Composer Footer */}
-      <footer className="sticky bottom-0 z-20 space-y-2 border-t border-border bg-background/95 px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm">
-        {/* Privacy / Processing Disclosure for Voice */}
-        {voiceCaps.sttAvailable && (
-          <p className="px-1 text-[11px] text-muted-foreground">
-            {voiceCaps.processingMode === "on_device"
-              ? "On-device speech recognition active. Kama backend receives text only."
-              : "System speech service may process audio remotely. Type below anytime as fallback."}
-          </p>
-        )}
-
+      {/* Keyboard-safe multi-line composer footer */}
+      <footer className="sticky bottom-0 z-20 space-y-2 border-t border-border bg-background/95 px-3 pt-2 pb-[calc(0.625rem+env(safe-area-inset-bottom)+var(--kama-keyboard-inset,0px))] backdrop-blur-sm">
         {voiceError && (
           <div className="flex items-center justify-between gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
             <span>{voiceError}</span>
@@ -353,12 +484,12 @@ export function AskKamaScreen({
           </p>
         )}
 
-        {listeningPhase === "listening" && (
+        {listeningPhase === "listening" && !voiceSheetOpen && (
           <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-xs">
             <div className="flex min-w-0 items-center gap-2">
               <span className="size-2.5 shrink-0 animate-pulse rounded-full bg-primary" />
               <span className="truncate font-medium text-foreground">
-                {partialTranscript || "Listening... speak your question"}
+                {partialTranscript || "Listening… speak your question"}
               </span>
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -383,16 +514,25 @@ export function AskKamaScreen({
           </div>
         )}
 
-        <form onSubmit={handleFormSubmit} className="flex items-center gap-2">
+        <form onSubmit={handleFormSubmit} className="flex items-end gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={() => setVoiceSheetOpen(true)}
+            aria-label="Open AayVoice mode"
+            className="size-11 shrink-0 rounded-xl active:scale-[0.96]"
+          >
+            <AudioWaveform className="size-5 text-primary" />
+          </Button>
+
           <Button
             type="button"
             variant={listeningPhase === "listening" ? "default" : "outline"}
             size="icon"
             onClick={() => void startMic()}
             aria-label={
-              listeningPhase === "listening"
-                ? "Stop listening"
-                : "Push to talk"
+              listeningPhase === "listening" ? "Stop dictation" : "Quick mic dictation"
             }
             className="size-11 shrink-0 rounded-xl active:scale-[0.96]"
           >
@@ -403,12 +543,14 @@ export function AskKamaScreen({
             )}
           </Button>
 
-          <Input
+          <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Ask about spending, earnings, or cash flow..."
+            onKeyDown={handleTextareaKeyDown}
+            placeholder="Ask Kama…"
+            rows={1}
             maxLength={1000}
-            className="h-11 flex-1 rounded-xl bg-card text-sm"
+            className="max-h-28 min-h-11 flex-1 resize-none rounded-xl border border-input bg-card px-3 py-2.5 text-sm leading-snug text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           />
 
           <Button
@@ -422,6 +564,46 @@ export function AskKamaScreen({
           </Button>
         </form>
       </footer>
+
+      <AayVoiceSheet
+        open={voiceSheetOpen}
+        onOpenChange={setVoiceSheetOpen}
+        listeningPhase={listeningPhase}
+        voiceLevel={voiceLevel}
+        partialTranscript={partialTranscript}
+        draft={draft}
+        onChangeDraft={setDraft}
+        voiceCaps={voiceCaps}
+        voiceError={voiceError}
+        voiceNotice={voiceNotice}
+        isSending={isSending}
+        isSpeaking={speakingMessageId !== null}
+        isMuted={isMuted}
+        lastAssistantMessage={lastAssistantMessage}
+        onStartMic={startMic}
+        onStopMic={stopMic}
+        onCancelMic={cancelMic}
+        onSendDraft={async () => {
+          await sendMessage();
+        }}
+        onReplayLast={async () => {
+          if (lastAssistantMessage) await playReply(lastAssistantMessage);
+        }}
+        onStopSpeaking={stopPlayback}
+        onToggleMute={toggleMute}
+      />
+
+      <ConnectedDataSheet
+        open={dataOpen}
+        onOpenChange={setDataOpen}
+        snapshot={syncSnapshot}
+        gpayStatus={gpayStatus}
+        legacyGpayCount={legacyGpayCount}
+        onRefreshSync={refreshSyncStatus}
+        onOpenSmsReader={() => {
+          onOpenSmsImport?.();
+        }}
+      />
 
       <FinMemorySheet
         open={prefsOpen}
@@ -447,28 +629,71 @@ export function AskKamaScreen({
         isSaving={isSavingCorrection}
         onSaveCorrection={handleSaveCorrection}
       />
+
+      <Dialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
+        <DialogContent className="max-w-[360px] rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Clear chat history?</DialogTitle>
+            <DialogDescription>
+              This deletes your Ask Kama conversation history. Saved FinMemory
+              preferences remain separate and untouched.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-row justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmClearOpen(false)}
+              className="h-11 rounded-xl"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                setConfirmClearOpen(false);
+                void clearHistory();
+              }}
+              className="h-11 rounded-xl"
+            >
+              Clear history
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
-function MessageBubble({
+function MessageTurn({
   message,
+  isSendingGlobal,
   isSpeaking,
   isMuted,
   ttsReady,
   suggestionDismissed,
   onOpenSource,
+  onOpenSourceId,
+  onOpenConnectedData,
+  onSendFollowUp,
+  onRetryFailed,
   onPlayReply,
   onStopReply,
   onAcceptSuggestion,
   onDismissSuggestion,
 }: {
   message: AssistantMessage;
+  isSendingGlobal: boolean;
   isSpeaking: boolean;
   isMuted: boolean;
   ttsReady: boolean;
   suggestionDismissed: boolean;
   onOpenSource: (link: SourceLink) => void;
+  onOpenSourceId: (sourceId: string) => void;
+  onOpenConnectedData: () => void;
+  onSendFollowUp: (text: string, chipId: string) => void;
+  onRetryFailed: () => void;
   onPlayReply: () => void;
   onStopReply: () => void;
   onAcceptSuggestion: () => void;
@@ -476,136 +701,205 @@ function MessageBubble({
 }) {
   if (message.role === "user") {
     return (
-      <div className="flex justify-end">
-        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-3.5 py-2.5 text-xs leading-relaxed text-primary-foreground">
+      <div className="flex flex-col items-end gap-1">
+        <div
+          className={`max-w-[85%] rounded-2xl rounded-br-sm px-3.5 py-2.5 text-xs leading-relaxed ${
+            message.localStatus === "failed"
+              ? "border border-destructive/40 bg-destructive/15 text-foreground"
+              : "bg-primary text-primary-foreground"
+          }`}
+        >
           {message.content}
         </div>
+        {message.localStatus === "sending" && (
+          <span className="text-[10px] text-muted-foreground">Sending…</span>
+        )}
+        {message.localStatus === "failed" && (
+          <div className="flex items-center gap-2 text-[11px] text-destructive">
+            <span className="truncate max-w-[200px]">
+              {message.localError || "Failed to send"}
+            </span>
+            <button
+              type="button"
+              onClick={onRetryFailed}
+              className="inline-flex min-h-8 items-center gap-1 font-semibold underline"
+            >
+              <RotateCcw className="size-3" />
+              Retry
+            </button>
+          </div>
+        )}
       </div>
     );
   }
 
+  const showCoverageInline = Boolean(
+    message.coverage_note &&
+      (message.coverage?.missing_sources?.length ||
+        (message.coverage?.partial_evidence_paise ?? 0) > 0 ||
+        message.coverage?.missing_cost_coverage)
+  );
+
   return (
-    <Card className="border-border bg-card">
-      <CardContent className="space-y-3 p-3.5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {message.period_month && (
-              <Badge variant="outline" className="text-[10px]">
+    <div className="space-y-2.5 rounded-2xl border border-border bg-card p-3.5">
+      {/* Top row: period label when relevant + Speak/Stop */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {message.coverage?.period_label ? (
+            <Badge variant="outline" className="text-[10px] font-normal">
+              {message.coverage.period_label}
+            </Badge>
+          ) : (
+            message.period_month && (
+              <Badge variant="outline" className="text-[10px] font-normal">
                 {message.period_month} (IST)
               </Badge>
-            )}
-            {message.used_fallback && (
-              <Badge variant="secondary" className="text-[10px]">
-                Verified summary
-              </Badge>
-            )}
-          </div>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={isMuted && !isSpeaking}
-            onClick={isSpeaking ? onStopReply : onPlayReply}
-            className="h-9 gap-1 px-2 text-[11px] text-primary"
-            aria-label={isSpeaking ? "Stop reading reply" : "Listen to reply"}
-          >
-            {isSpeaking ? (
-              <>
-                <Square className="size-3.5" />
-                Stop
-              </>
-            ) : (
-              <>
-                <Volume2 className="size-3.5" />
-                {ttsReady ? "Listen" : "Speak"}
-              </>
-            )}
-          </Button>
+            )
+          )}
+          {message.used_fallback && (
+            <Badge variant="secondary" className="text-[10px] font-normal">
+              Verified calculation
+            </Badge>
+          )}
         </div>
 
-        <p className="whitespace-pre-line text-xs leading-relaxed text-foreground">
-          {message.content}
-        </p>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={isMuted && !isSpeaking}
+          onClick={isSpeaking ? onStopReply : onPlayReply}
+          className="h-9 gap-1 px-2 text-[11px] text-primary"
+          aria-label={isSpeaking ? "Stop reading reply" : "Listen to reply"}
+        >
+          {isSpeaking ? (
+            <>
+              <Square className="size-3.5" />
+              Stop
+            </>
+          ) : (
+            <>
+              <Volume2 className="size-3.5" />
+              {ttsReady ? "Listen" : "Speak"}
+            </>
+          )}
+        </Button>
+      </div>
 
-        {message.coverage_note && (
-          <p className="rounded-lg bg-muted/70 px-2.5 py-1.5 text-[11px] text-muted-foreground">
-            {message.coverage_note}
+      {/* Main readable response */}
+      <div className="whitespace-pre-line text-xs leading-relaxed text-foreground">
+        {message.content}
+      </div>
+
+      {/* Server-validated structured charts, metrics, tables & loan blocks */}
+      {message.blocks && message.blocks.length > 0 && (
+        <AssistantBlocks
+          blocks={message.blocks}
+          onAction={(text) => onSendFollowUp(text, `block_${message.id}`)}
+          onOpenSourceId={onOpenSourceId}
+        />
+      )}
+
+      {/* Contextual Follow-Up Chips */}
+      {message.follow_ups && message.follow_ups.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 pt-0.5">
+          {message.follow_ups.map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              disabled={isSendingGlobal}
+              onClick={() => onSendFollowUp(chip.action_text, chip.id)}
+              className="min-h-11 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-medium text-primary transition-colors active:scale-[0.98]"
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Contextual single-line coverage note when relevant */}
+      {showCoverageInline && message.coverage_note && (
+        <button
+          type="button"
+          onClick={onOpenConnectedData}
+          className="flex w-full items-center justify-between gap-2 rounded-xl bg-muted/60 px-2.5 py-2 text-left text-[11px] text-muted-foreground active:bg-muted"
+        >
+          <span className="truncate">{message.coverage_note}</span>
+          <span className="shrink-0 font-semibold text-primary">Manage</span>
+        </button>
+      )}
+
+      {/* Tappable Source Links */}
+      {message.source_links.length > 0 && (
+        <div className="space-y-1.5 border-t border-border pt-2.5">
+          <p className="text-[11px] font-semibold text-muted-foreground">
+            Sources
           </p>
-        )}
-
-        {/* Tappable Source Links */}
-        {message.source_links.length > 0 && (
-          <div className="space-y-1.5 border-t border-border pt-2.5">
-            <p className="text-[11px] font-semibold text-muted-foreground">
-              Sources behind this answer
-            </p>
-            <div className="space-y-1.5">
-              {message.source_links.map((link) => (
-                <button
-                  key={link.id}
-                  type="button"
-                  onClick={() => onOpenSource(link)}
-                  className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 py-2 text-left text-xs transition-transform active:scale-[0.98]"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-foreground">
-                      {link.label}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground">
-                      {link.kind === "bank_entry"
-                        ? "Banking ledger"
-                        : "Income record"}{" "}
-                      · {formatShortDate(link.created_at)}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <span
-                      className={`font-semibold tabular-nums ${
-                        link.direction === "credit"
-                          ? "text-primary"
-                          : "text-foreground"
-                      }`}
-                    >
-                      {link.direction === "credit" ? "+" : "-"}
-                      {formatPaise(link.amount)}
-                    </span>
-                    <ArrowUpRight className="size-3.5 text-muted-foreground" />
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Explicit FinMemory Save Suggestion */}
-        {message.memory_suggestion && !suggestionDismissed && (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs">
-            <span className="font-medium text-foreground">
-              {message.memory_suggestion.prompt}
-            </span>
-            <div className="flex shrink-0 items-center gap-1">
-              <Button
+          <div className="space-y-1.5">
+            {message.source_links.map((link) => (
+              <button
+                key={link.id}
                 type="button"
-                size="sm"
-                onClick={onAcceptSuggestion}
-                className="h-9 rounded-lg bg-primary px-2.5 text-xs text-primary-foreground"
+                onClick={() => onOpenSource(link)}
+                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 py-2 text-left text-xs transition-transform active:scale-[0.98]"
               >
-                Remember
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={onDismissSuggestion}
-                className="h-9 rounded-lg px-2 text-xs"
-              >
-                No
-              </Button>
-            </div>
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-foreground">
+                    {link.label}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {link.kind === "bank_entry"
+                      ? "Banking ledger"
+                      : "Income record"}{" "}
+                    · {formatShortDate(link.created_at)}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span
+                    className={`font-semibold tabular-nums ${
+                      link.direction === "credit"
+                        ? "text-primary"
+                        : "text-foreground"
+                    }`}
+                  >
+                    {link.direction === "credit" ? "+" : "-"}
+                    {formatPaise(link.amount)}
+                  </span>
+                  <ArrowUpRight className="size-3.5 text-muted-foreground" />
+                </div>
+              </button>
+            ))}
           </div>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      )}
+
+      {/* Explicit FinMemory Save Suggestion */}
+      {message.memory_suggestion && !suggestionDismissed && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs">
+          <span className="font-medium text-foreground">
+            {message.memory_suggestion.prompt}
+          </span>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              type="button"
+              size="sm"
+              onClick={onAcceptSuggestion}
+              className="h-9 rounded-lg bg-primary px-2.5 text-xs text-primary-foreground"
+            >
+              Remember
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onDismissSuggestion}
+              className="h-9 rounded-lg px-2 text-xs"
+            >
+              No
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

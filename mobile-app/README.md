@@ -64,10 +64,14 @@ The Kotlin parser (`GpayNotificationParser.kt`) checks `com.google.android.apps.
   - Background Kama, complete another transfer, and reopen/relaunch Kama to confirm background capture and persistence across restarts.
   - Tap **Clear** to remove saved GPay activity, or revoke Notification Access in Android Settings to confirm capture stops.
 
-## Ask Kama & AayVoice (Android)
+## Ask Kama, Connected Data, Income Graph & AayVoice (Android)
 
-From **Home**, tap **Ask Kama** to ask financial questions by typing or push-to-talk voice.
+From **Home**, tap **Ask Kama** to ask financial questions by typing or voice, inspect **Connected data**, or open **Income Graph** from Banking Services.
 
-- **Push-to-talk & TTS (`VoicePlugin.kt`)**: Requests `RECORD_AUDIO` on mic tap, prefers on-device `SpeechRecognizer` when supported (Android 12+), discloses when the system speech service may process audio remotely, places transcripts into the editable composer, and supports **Listen / Stop / Mute** via Android `TextToSpeech`.
-- **FinMemory**: Tap the preferences icon in **Ask Kama** (or confirm an inline suggestion) to edit or clear your saved occupation, financial goal, and preferred language separately from chat history.
-- **Source links**: Tapping a banking ledger source opens Activity transaction details; tapping an income record opens `TransactionDetailSheet`.
+- **AayVoice (`VoicePlugin.kt` + `AayVoiceSheet.tsx`)**: Requests `RECORD_AUDIO` on mic tap, prefers on-device `SpeechRecognizer` when supported (Android 12+), emits throttled smoothed RMS mic levels to drive the emerald/mint reactive orb, discloses remote system speech processing, places editable transcripts before send, stops TTS playback before opening the mic, tracks utterance/session IDs, and updates `TextToSpeech` readiness asynchronously via event bridge.
+- **Connected Data (`ConnectedDataSheet.tsx` & `sync.ts`)**: Account-scoped GPay capture & legacy claim choice, SMS permission + 90-day normalized import (`<= 400`-item batches with deterministic `clientBatchId`), explicit simulator sync, and sign-out cancellation. Raw SMS and notification bodies stay strictly on-device.
+- **Structured Answers & Charts (`AssistantBlocks.tsx`)**: Server-validated metrics, horizontal category breakdown bars, line/paired-bar trend charts, loan tenure tables, circular/incomplete trail inspection, and tappable source links (`bank_entry` Activity detail & `income_tx` `TransactionDetailSheet`).
+- **Two-turn Loan Demo Walkthrough**:
+  1. Send `"to claim a loan of 1 crore how much do I need to on in the next one week"` -> Ask Kama clarifies the 1-week horizon vs. loan eligibility and offers the illustrative 9% p.a., 20-year, 40% EMI budget estimate.
+  2. Reply `"Go ahead"` (or tap the **Go ahead** chip) -> Kama computes EMI `₹89,973/mo` and illustrative income target `₹2,24,931/mo` (clearly labeling assumed `₹0` existing EMIs vs. recorded commitments).
+  3. Send `"I already pay ₹10,000 EMI"` -> updates target to `~₹2,49,931/mo`, with follow-up chips for 15/20/25y tenure comparison and income history.

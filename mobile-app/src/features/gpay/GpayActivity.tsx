@@ -101,6 +101,7 @@ export function GpayActivity() {
     accessStatus,
     uiState,
     transactions,
+    legacyTransactions,
     isLoading,
     isClearing,
     isOpeningSettings,
@@ -108,6 +109,8 @@ export function GpayActivity() {
     refresh,
     openSettings,
     clearActivity,
+    claimLegacy,
+    discardLegacy,
   } = useGpayActivity();
 
   return (
@@ -176,6 +179,36 @@ export function GpayActivity() {
                   Live Google Pay notification capture uses Android Notification
                   Access and is unavailable in desktop preview.
                 </p>
+              </div>
+            </div>
+          )}
+
+          {legacyTransactions.length > 0 && (
+            <div className="space-y-2 rounded-xl border border-primary/30 bg-primary/10 p-3 text-xs">
+              <p className="font-semibold text-foreground">
+                {legacyTransactions.length} earlier device GPay record(s) found
+              </p>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                These notifications were captured before account scoping. Import them into your signed-in account or discard them.
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => void claimLegacy()}
+                  className="h-9 flex-1 rounded-lg bg-primary text-xs font-semibold text-primary-foreground"
+                >
+                  Import to account
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void discardLegacy()}
+                  className="h-9 rounded-lg text-xs"
+                >
+                  Discard
+                </Button>
               </div>
             </div>
           )}

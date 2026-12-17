@@ -12,6 +12,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useAuth } from "@/context/AuthContext";
+import {
+  enqueueObservations,
+  flushIncomeQueue,
+  mapSmsToObservation,
+} from "@/features/income-graph/sync";
 
 export type SmsPermissionStatus =
   | "unknown"
@@ -84,10 +90,13 @@ function formatMinor(minor: number): string {
 
 /** Local Android Financial SMS Reader test interface (two-stage TRAI registry PoC). */
 export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
+  const { user } = useAuth();
   const [permission, setPermission] = useState<SmsPermissionStatus>("unknown");
   const [days, setDays] = useState<(typeof DATE_RANGES)[number]>(90);
   const [isRequesting, setIsRequesting] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [importStatus, setImportStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ScanSmsResponse | null>(null);
   const [showDebug, setShowDebug] = useState(false);
@@ -138,7 +147,31 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
   function handleClearResults() {
     setResult(null);
     setShowDebug(false);
+    setImportStatus(null);
     setError(null);
+  }
+
+  async function handleImportToKama() {
+    if (!user?.username || !result || result.transactions.length === 0) return;
+    setIsImporting(true);
+    setError(null);
+    setImportStatus(null);
+    try {
+      const normalized = result.transactions.map(mapSmsToObservation);
+      enqueueObservations(user.username, normalized);
+      const snap = await flushIncomeQueue(user.username, { includeSimulator: true });
+      if (snap.failedCount > 0) {
+        setImportStatus(snap.lastError || `${snap.failedCount} queued items pending retry.`);
+      } else {
+        setImportStatus(
+          `Synced ${normalized.length} normalized SMS record(s) to Kama. Raw message text remained on device.`
+        );
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to sync SMS records.");
+    } finally {
+      setIsImporting(false);
+    }
   }
 
   return (
@@ -334,6 +367,35 @@ export function SmsReaderScreen({ onBack }: SmsReaderScreenProps) {
                 </CardContent>
               </Card>
             </section>
+
+            {user?.username && result.transactions.length > 0 && (
+              <Card className="border-primary/30 bg-primary/5">
+                <CardContent className="space-y-2.5 p-3.5">
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-semibold text-foreground">
+                      Sync normalized records to Ask Kama & Income Graph
+                    </p>
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                      Uploads amounts, dates, and payment references only for{" "}
+                      <span className="font-medium text-foreground">{user.username}</span>. Raw SMS bodies stay strictly on your phone.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    disabled={isImporting}
+                    onClick={() => void handleImportToKama()}
+                    className="h-11 w-full rounded-xl bg-primary text-xs font-semibold text-primary-foreground active:scale-[0.98]"
+                  >
+                    {isImporting
+                      ? "Syncing normalized records..."
+                      : `Import ${result.transactions.length} normalized record(s)`}
+                  </Button>
+                  {importStatus && (
+                    <p className="text-[11px] font-medium text-primary">{importStatus}</p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
 
             {/* Parsed Transactions List */}
             <section aria-label="Extracted transactions" className="space-y-2.5">
