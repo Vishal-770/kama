@@ -1,0 +1,53 @@
+.DEFAULT_GOAL := help
+.PHONY: help setup install dev db-up db-down db-logs db-shell migration migrate rollback current history check sql
+ALEMBIC = cd backend && uv run --locked alembic
+export msg
+
+help: ## List available commands
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' Makefile
+
+.env:
+	@umask 077; password=$$(openssl rand -hex 24) && sed "s/^POSTGRES_PASSWORD=$$/POSTGRES_PASSWORD=$$password/" .env.example > $@
+
+setup: install db-up ## Install dependencies, start PostgreSQL and apply migrations
+	$(MAKE) migrate
+
+install: ## Sync backend dependencies
+	cd backend && uv sync --locked
+
+dev: ## Start the FastAPI development server
+	cd backend && uv run --locked fastapi dev
+
+db-up: .env ## Start PostgreSQL and wait for readiness
+	docker compose up -d --wait postgres
+
+db-down: ## Stop PostgreSQL and retain data
+	docker compose down
+
+db-logs: ## Follow database logs
+	docker compose logs -f postgres
+
+db-shell: ## Open psql in the development database
+	docker compose exec postgres sh -c 'exec psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+
+migration: ## Generate a migration with msg="describe the change"
+	@test -n "$$msg" || { echo 'Provide msg="describe the change"'; exit 1; }
+	$(ALEMBIC) revision --autogenerate -m "$$msg"
+
+migrate: ## Apply pending migrations
+	$(ALEMBIC) upgrade head
+
+rollback: ## Undo one migration (can delete data)
+	$(ALEMBIC) downgrade -1
+
+current: ## Show the applied revision
+	$(ALEMBIC) current
+
+history: ## List migrations
+	$(ALEMBIC) history
+
+check: ## Check the database against the ORM models
+	$(ALEMBIC) check
+
+sql: ## Print SQL from an empty schema to head
+	@$(ALEMBIC) upgrade head --sql

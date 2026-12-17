@@ -52,3 +52,38 @@ uv run fastapi dev
 
 Open the [interactive API docs](http://127.0.0.1:8000/docs) or run
 `curl http://127.0.0.1:8000/health` in another terminal.
+
+## Database
+
+Run Make commands from the repository root. The async SQLAlchemy engine uses
+asyncpg and reads `POSTGRES_PASSWORD` from the environment or the root `.env`.
+The default connection is `kama@127.0.0.1:5432/kama`. Override the client
+settings with `POSTGRES_USER`, `POSTGRES_HOST`, `POSTGRES_PORT` or `POSTGRES_DB`
+when targeting a separate database.
+
+Each user can own one account per currency. Entries reference one account,
+and transfers reference both the source and destination accounts. Amounts and
+balances are integers. Inserting a transfer alone does not change balances
+or create entries.
+
+Use `get_session` from [session.py](app/database/session.py) as a FastAPI
+dependency. Group related writes in a single `async with session.begin():`
+transaction. For an interactive query, run `make db-shell` and try
+
+```sql
+SELECT owner, currency, balance FROM accounts ORDER BY owner, currency;
+```
+
+### Changing the schema
+
+1. Run `make setup` to bring the local database up to date.
+2. Edit the SQLAlchemy models and import any new models in `app/models/__init__.py`
+   so Alembic discovers them.
+3. Run `make migration msg="describe the change"`. Review both functions in
+   the generated file under `migrations/versions/` before applying it.
+4. Run `make migrate`, then `make check` to compare the schema with the models.
+   Commit the migration alongside the model changes.
+
+Use `make current` and `make history` to inspect revisions. Use `make sql` to
+preview the full upgrade SQL. Test `make rollback` only on disposable data.
+Rolling back the initial revision drops all four bank tables.
